@@ -153,7 +153,7 @@ func _show_route_line(herb_idx: int) -> void:
 		var base_pos: Vector2 = _get_current_base_position()
 		var route: Array = herb_routes[herb_idx]
 		if not route.is_empty():
-			var offset: Vector2 = base_pos - route[0]
+			var offset: Vector2 = base_pos - ORIGIN_POS
 			var new_points: PackedVector2Array = []
 			for pt in route:
 				new_points.append(pt + offset)
@@ -214,9 +214,9 @@ func _get_herb_position(herb_idx: int) -> Vector2:
 		base_pos = _get_herb_position(prev_idx)
 
 	var route_pos: Vector2 = _interpolate_route(route, herb_progress[herb_idx])
-	var start_offset: Vector2 = route[0] - ORIGIN_POS
+	var relative_offset: Vector2 = route_pos - route[0]
 
-	return base_pos + route_pos - start_offset
+	return base_pos + relative_offset
 
 func _interpolate_route(waypoints: Array, progress: float) -> Vector2:
 	var n: int = waypoints.size()
