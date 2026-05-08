@@ -16,6 +16,7 @@ var herb_routes: Array = []
 var add_order: Array[int] = []
 var current_herb_idx: int = -1
 var is_completed: bool = false
+var is_diluting: bool = false
 
 @onready var chart_area: Control = $ChartArea
 @onready var result_label: Label = $ResultLabel
@@ -47,31 +48,52 @@ func _ready() -> void:
 
 func _build_routes() -> void:
 	herb_routes.clear()
+	
 	herb_routes.append([
 		ORIGIN_POS,
+		Vector2(420, 380),
 		Vector2(380, 330),
+		Vector2(340, 280),
 		Vector2(310, 260),
+		Vector2(270, 220),
 		Vector2(240, 190),
+		Vector2(200, 150),
 		Vector2(170, 120),
+		Vector2(130, 80),
 		Vector2(100, 50),
+		Vector2(70, 50),
 		Vector2(50, 50)
 	])
+	
 	herb_routes.append([
 		ORIGIN_POS,
+		Vector2(480, 430),
 		Vector2(520, 470),
+		Vector2(560, 510),
 		Vector2(590, 540),
+		Vector2(630, 580),
 		Vector2(660, 610),
+		Vector2(700, 650),
 		Vector2(730, 680),
+		Vector2(760, 720),
 		Vector2(800, 750),
+		Vector2(830, 780),
 		Vector2(850, 800)
 	])
+	
 	herb_routes.append([
 		ORIGIN_POS,
+		Vector2(480, 370),
 		Vector2(520, 330),
+		Vector2(560, 290),
 		Vector2(590, 260),
+		Vector2(630, 220),
 		Vector2(660, 190),
+		Vector2(700, 150),
 		Vector2(730, 120),
+		Vector2(760, 80),
 		Vector2(800, 50),
+		Vector2(830, 50),
 		Vector2(850, 50)
 	])
 
@@ -99,7 +121,9 @@ func _connect_signals() -> void:
 	btn_add_a.pressed.connect(_on_add_herb_a)
 	btn_add_b.pressed.connect(_on_add_herb_b)
 	btn_add_c.pressed.connect(_on_add_herb_c)
-	$ControlPanel/BtnDilute.pressed.connect(_on_dilute_pressed)
+	$ControlPanel/BtnDilute.button_down.connect(_on_dilute_start)
+	$ControlPanel/BtnDilute.button_up.connect(_on_dilute_stop)
+	$ControlPanel/BtnDilute.focus_exited.connect(_on_dilute_stop)
 	$ControlPanel/BtnFormPill.pressed.connect(_on_form_pill_pressed)
 	$ControlPanel/BtnReset.pressed.connect(_on_reset_pressed)
 
@@ -264,15 +288,27 @@ func _get_evaluation(quality: int) -> String:
 	else:
 		return "下品丹药"
 
-func _on_dilute_pressed() -> void:
+func _on_dilute_start() -> void:
 	if is_completed:
 		return
 	if add_order.is_empty():
 		return
+	is_diluting = true
+
+func _on_dilute_stop() -> void:
+	is_diluting = false
+
+func _process_dilute(delta: float) -> void:
+	if not is_diluting:
+		return
+	if add_order.is_empty():
+		return
+	
+	var pull_amount: float = DILUTE_PULL_RATIO * 2.0 * delta
 	for idx in add_order:
 		var current_pos: Vector2 = _get_herb_position(idx)
 		var direction: Vector2 = (ORIGIN_POS - current_pos).normalized()
-		var pull_distance: float = current_pos.distance_to(ORIGIN_POS) * DILUTE_PULL_RATIO
+		var pull_distance: float = current_pos.distance_to(ORIGIN_POS) * pull_amount
 		var new_pos: Vector2 = current_pos + direction * pull_distance
 		var route: Array = herb_routes[idx]
 		if not route.is_empty():
@@ -352,12 +388,15 @@ func _reset_state() -> void:
 func _process(delta: float) -> void:
 	if is_completed:
 		return
+	
+	_process_dilute(delta)
+	
 	if current_herb_idx < 0 or current_herb_idx >= HERB_COUNT:
 		return
 	if not herb_added[current_herb_idx]:
 		return
 	var speed: float = (fire_intensity / FIRE_MAX) * FIRE_SPEED_MULTIPLIER * delta
-	herb_progress[current_herb_idx] = min(1.0, herb_progress[current_herb_idx] + speed)
+	herb_progress[current_herb_idx] = min(1.0, max(0.0, herb_progress[current_herb_idx] + speed))
 	_update_herb_position()
 
 func _input(event: InputEvent) -> void:
