@@ -6,13 +6,14 @@ const FIRE_MAX: float = 100.0
 const FIRE_DEFAULT: float = 50.0
 const FIRE_STEP: float = 5.0
 const FIRE_SPEED_MULTIPLIER: float = 0.3
-const DILUTE_PULL_RATIO: float = 0.1
+const DILUTE_SPEED: float = 120.0
+const ROUTE_SAMPLES: int = 64
 const ORIGIN_POS: Vector2 = Vector2(450.0, 400.0)
 
 var fire_intensity: float = FIRE_DEFAULT
 var herb_added: Array[bool] = [false, false, false]
 var herb_progress: Array[float] = [0.0, 0.0, 0.0]
-var herb_routes: Array = []
+var herb_routes_world: Array = []
 var add_order: Array[int] = []
 var current_herb_idx: int = -1
 var is_completed: bool = false
@@ -37,65 +38,88 @@ var herb_colors: Array[Color] = [
 	Color(0.2, 0.85, 0.35, 1)
 ]
 
+var herb_targets: Array[Vector2] = [
+	Vector2(50, 50),
+	Vector2(850, 800),
+	Vector2(850, 50)
+]
+
+var herb_configs: Array[Dictionary] = [
+	{"wave_count": 2.0, "amplitude": 60.0},
+	{"wave_count": 1.5, "amplitude": 55.0},
+	{"wave_count": 2.5, "amplitude": 50.0}
+]
+
 func _ready() -> void:
-	_build_routes()
-	_gather_markers()
-	_gather_herb_icon()
-	_gather_route_lines()
+	herb_routes_world.clear()
+	gather_nodes()
 	_connect_signals()
 	_reset_state()
 	_update_fire_display()
 
-func _build_routes() -> void:
-	herb_routes.clear()
+func gather_nodes() -> void:
+	_gather_markers()
+	_gather_herb_icon()
+	_gather_route_lines()
+
+func generate_sine_route(target: Vector2, wave_count: float, amplitude: float) -> PackedVector2Array:
+	var points: PackedVector2Array = PackedVector2Array()
+	var direction: Vector2 = target - ORIGIN_POS
+	if direction.length() < 0.5:
+		return points
+	var perp: Vector2 = Vector2(-direction.y, direction.x).normalized()
+	for i in range(ROUTE_SAMPLES + 1):
+		var t: float = float(i) / ROUTE_SAMPLES
+		var pos: Vector2 = ORIGIN_POS.lerp(target, t)
+		var wave: float = sin(t * TAU * wave_count) * amplitude * (1.0 - t * 0.3)
+		points.append(pos + perp * wave)
+	return points
+
+func compute_route_world(herb_idx: int) -> PackedVector2Array:
+	var target: Vector2 = herb_targets[herb_idx]
+	var cfg: Dictionary = herb_configs[herb_idx]
+	var rel_route: PackedVector2Array = generate_sine_route(target, cfg.wave_count, cfg.amplitude)
 	
-	herb_routes.append([
-		ORIGIN_POS,
-		Vector2(420, 380),
-		Vector2(380, 330),
-		Vector2(340, 280),
-		Vector2(310, 260),
-		Vector2(270, 220),
-		Vector2(240, 190),
-		Vector2(200, 150),
-		Vector2(170, 120),
-		Vector2(130, 80),
-		Vector2(100, 50),
-		Vector2(70, 50),
-		Vector2(50, 50)
-	])
+	var base_pos: Vector2 = ORIGIN_POS
+	if not add_order.is_empty():
+		var order_pos: int = add_order.find(herb_idx)
+		if order_pos > 0:
+			var prev_idx: int = add_order[order_pos - 1]
+			var prev_routes: Array = herb_routes_world[prev_idx]
+			if not prev_routes.is_empty():
+				base_pos = prev_routes[prev_routes.size() - 1]
 	
-	herb_routes.append([
-		ORIGIN_POS,
-		Vector2(480, 430),
-		Vector2(520, 470),
-		Vector2(560, 510),
-		Vector2(590, 540),
-		Vector2(630, 580),
-		Vector2(660, 610),
-		Vector2(700, 650),
-		Vector2(730, 680),
-		Vector2(760, 720),
-		Vector2(800, 750),
-		Vector2(830, 780),
-		Vector2(850, 800)
-	])
-	
-	herb_routes.append([
-		ORIGIN_POS,
-		Vector2(480, 370),
-		Vector2(520, 330),
-		Vector2(560, 290),
-		Vector2(590, 260),
-		Vector2(630, 220),
-		Vector2(660, 190),
-		Vector2(700, 150),
-		Vector2(730, 120),
-		Vector2(760, 80),
-		Vector2(800, 50),
-		Vector2(830, 50),
-		Vector2(850, 50)
-	])
+	var world_points: PackedVector2Array = PackedVector2Array()
+	if rel_route.is_empty():
+		return world_points
+	var rel_start: Vector2 = rel_route[0]
+	for pt in rel_route:
+		world_points.append(base_pos + (pt - rel_start))
+	return world_points
+
+func update_route_world(herb_idx: int) -> void:
+	while herb_routes_world.size() <= herb_idx:
+		herb_routes_world.append(PackedVector2Array())
+	var pts: PackedVector2Array = compute_route_world(herb_idx)
+	herb_routes_world[herb_idx] = pts
+
+func show_route_line(herb_idx: int) -> void:
+	for i in range(route_lines.size()):
+		if is_instance_valid(route_lines[i]):
+			route_lines[i].visible = false
+	if herb_idx < 0 or herb_idx >= route_lines.size():
+		return
+	var line: Line2D = route_lines[herb_idx]
+	var route: Array = herb_routes_world[herb_idx]
+	line.points = route
+	line.visible = true
+
+func update_route_visual(herb_idx: int) -> void:
+	if herb_idx < 0 or herb_idx >= route_lines.size():
+		return
+	var line: Line2D = route_lines[herb_idx]
+	var route: Array = herb_routes_world[herb_idx]
+	line.points = route
 
 func _gather_markers() -> void:
 	marker_positions.clear()
@@ -128,55 +152,27 @@ func _connect_signals() -> void:
 	$ControlPanel/BtnReset.pressed.connect(_on_reset_pressed)
 
 func _on_add_herb_a() -> void:
-	if herb_added[0]:
-		return
-	herb_added[0] = true
-	herb_progress[0] = 0.0
-	add_order.append(0)
-	current_herb_idx = 0
-	_show_route_line(0)
-	_update_herb_icon_color(0)
-	_update_herb_position()
-	_update_ui_state()
+	_on_add_herb(0)
 
 func _on_add_herb_b() -> void:
-	if herb_added[1]:
-		return
-	herb_added[1] = true
-	herb_progress[1] = 0.0
-	add_order.append(1)
-	current_herb_idx = 1
-	_show_route_line(1)
-	_update_herb_icon_color(1)
-	_update_herb_position()
-	_update_ui_state()
+	_on_add_herb(1)
 
 func _on_add_herb_c() -> void:
-	if herb_added[2]:
+	_on_add_herb(2)
+
+func _on_add_herb(idx: int) -> void:
+	if herb_added[idx]:
 		return
-	herb_added[2] = true
-	herb_progress[2] = 0.0
-	add_order.append(2)
-	current_herb_idx = 2
-	_show_route_line(2)
-	_update_herb_icon_color(2)
+	herb_added[idx] = true
+	herb_progress[idx] = 0.0
+	add_order.append(idx)
+	current_herb_idx = idx
+	
+	update_route_world(idx)
+	show_route_line(idx)
+	_update_herb_icon_color(idx)
 	_update_herb_position()
 	_update_ui_state()
-
-func _show_route_line(herb_idx: int) -> void:
-	for i in range(route_lines.size()):
-		if is_instance_valid(route_lines[i]):
-			route_lines[i].visible = (i == herb_idx)
-	if herb_idx >= 0 and herb_idx < route_lines.size():
-		var line: Line2D = route_lines[herb_idx]
-		var base_pos: Vector2 = _get_current_base_position()
-		var route: Array = herb_routes[herb_idx]
-		if not route.is_empty():
-			var offset: Vector2 = base_pos - ORIGIN_POS
-			var new_points: PackedVector2Array = []
-			for pt in route:
-				new_points.append(pt + offset)
-			line.points = new_points
 
 func _update_herb_icon_color(herb_idx: int) -> void:
 	if herb_icon and is_instance_valid(herb_icon):
@@ -208,31 +204,15 @@ func _update_fire_display() -> void:
 			fire_bar_fill.offset_right = fire_bar_fill.offset_left + fill_width
 	fire_label.text = "火势：" + str(int(fire_intensity)) + "%"
 
-func _get_current_base_position() -> Vector2:
-	if add_order.is_empty():
+func get_herb_world_pos(herb_idx: int) -> Vector2:
+	if herb_idx >= herb_routes_world.size():
 		return ORIGIN_POS
-	var order_pos: int = add_order.find(current_herb_idx)
-	if order_pos <= 0:
-		return ORIGIN_POS
-	var prev_idx: int = add_order[order_pos - 1]
-	return _get_herb_position(prev_idx)
-
-func _get_herb_position(herb_idx: int) -> Vector2:
-	if herb_idx >= herb_routes.size():
-		return ORIGIN_POS
-	var route: Array = herb_routes[herb_idx]
+	var route: Array = herb_routes_world[herb_idx]
 	if route.is_empty():
 		return ORIGIN_POS
-	var base_pos: Vector2 = ORIGIN_POS
-	var order_pos: int = add_order.find(herb_idx)
-	if order_pos > 0:
-		var prev_idx: int = add_order[order_pos - 1]
-		base_pos = _get_herb_position(prev_idx)
-	var route_pos: Vector2 = _interpolate_route(route, herb_progress[herb_idx])
-	var relative_offset: Vector2 = route_pos - route[0]
-	return base_pos + relative_offset
+	return interpolate_route(route, herb_progress[herb_idx])
 
-func _interpolate_route(waypoints: Array, progress: float) -> Vector2:
+func interpolate_route(waypoints: Array, progress: float) -> Vector2:
 	var n: int = waypoints.size()
 	if n == 0:
 		return Vector2.ZERO
@@ -251,7 +231,7 @@ func _update_herb_position() -> void:
 		return
 	if current_herb_idx < 0:
 		return
-	var pos: Vector2 = _get_herb_position(current_herb_idx)
+	var pos: Vector2 = get_herb_world_pos(current_herb_idx)
 	var half_size: float = (herb_icon.offset_right - herb_icon.offset_left) * 0.5
 	herb_icon.offset_left = pos.x - half_size
 	herb_icon.offset_right = pos.x + half_size
@@ -261,18 +241,15 @@ func _update_herb_position() -> void:
 func _get_final_position() -> Vector2:
 	if add_order.is_empty():
 		return ORIGIN_POS
-	return _get_herb_position(add_order.back())
+	return get_herb_world_pos(add_order.back())
 
 func _calculate_quality() -> int:
 	var final_pos: Vector2 = _get_final_position()
 	var nearest_dist: float = INF
-	var nearest_name: String = "无"
 	for i in range(marker_positions.size()):
 		var d: float = final_pos.distance_to(marker_positions[i])
 		if d < nearest_dist:
 			nearest_dist = d
-			var labels: Array[String] = ["标点A", "标点B", "标点C"]
-			nearest_name = labels[i]
 	var score: float = 100.0
 	score -= nearest_dist * 0.35
 	score += (add_order.size() - 1) * 30
@@ -298,41 +275,36 @@ func _on_dilute_start() -> void:
 func _on_dilute_stop() -> void:
 	is_diluting = false
 
-func _process_dilute(delta: float) -> void:
+func process_dilute(delta: float) -> void:
 	if not is_diluting:
 		return
 	if add_order.is_empty():
 		return
 	
-	var pull_amount: float = DILUTE_PULL_RATIO * 2.0 * delta
+	var latest_idx: int = add_order.back()
+	var latest_route: Array = herb_routes_world[latest_idx]
+	if latest_route.is_empty():
+		return
+	
+	var route_end: Vector2 = latest_route[latest_route.size() - 1]
+	var to_origin: Vector2 = ORIGIN_POS - route_end
+	
+	var direction: Vector2
+	if to_origin.length() < 1.0:
+		return
+	direction = to_origin.normalized()
+	
+	var shift: Vector2 = direction * DILUTE_SPEED * delta
+	
 	for idx in add_order:
-		var current_pos: Vector2 = _get_herb_position(idx)
-		var direction: Vector2 = (ORIGIN_POS - current_pos).normalized()
-		var pull_distance: float = current_pos.distance_to(ORIGIN_POS) * pull_amount
-		var new_pos: Vector2 = current_pos + direction * pull_distance
-		var route: Array = herb_routes[idx]
-		if not route.is_empty():
-			herb_progress[idx] = _find_progress_for_position(route, new_pos, idx)
+		var route: Array = herb_routes_world[idx]
+		for j in range(route.size()):
+			route[j] += shift
+	
+	for idx in add_order:
+		update_route_visual(idx)
+	
 	_update_herb_position()
-
-func _find_progress_for_position(route: Array, target_pos: Vector2, herb_idx: int) -> float:
-	var base_pos: Vector2 = ORIGIN_POS
-	var order_pos: int = add_order.find(herb_idx)
-	if order_pos > 0:
-		var prev_idx: int = add_order[order_pos - 1]
-		base_pos = _get_herb_position(prev_idx)
-	var start_offset: Vector2 = route[0] - ORIGIN_POS
-	var local_target: Vector2 = target_pos - base_pos + start_offset
-	var min_dist: float = INF
-	var best_progress: float = 0.0
-	for test_progress in range(0, 101):
-		var p: float = test_progress / 100.0
-		var route_pos: Vector2 = _interpolate_route(route, p)
-		var d: float = route_pos.distance_to(local_target)
-		if d < min_dist:
-			min_dist = d
-			best_progress = p
-	return best_progress
 
 func _on_form_pill_pressed() -> void:
 	if is_completed:
@@ -366,12 +338,14 @@ func _on_reset_pressed() -> void:
 
 func _reset_state() -> void:
 	is_completed = false
+	is_diluting = false
 	fire_intensity = FIRE_DEFAULT
 	current_herb_idx = -1
 	add_order.clear()
 	for i in range(HERB_COUNT):
 		herb_added[i] = false
 		herb_progress[i] = 0.0
+	herb_routes_world.clear()
 	for line in route_lines:
 		if is_instance_valid(line):
 			line.visible = false
@@ -389,7 +363,7 @@ func _process(delta: float) -> void:
 	if is_completed:
 		return
 	
-	_process_dilute(delta)
+	process_dilute(delta)
 	
 	if current_herb_idx < 0 or current_herb_idx >= HERB_COUNT:
 		return
