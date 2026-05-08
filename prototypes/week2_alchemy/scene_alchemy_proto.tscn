@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3 uid="uid://dalchemyproto1"]
+[gd_scene load_steps=2 format=3 uid="uid://dalchemyproto2"]
 
-[ext_resource type="Script" path="res://prototypes/week2_alchemy/script_alchemy_grid.gd" id="1_grid_script"]
+[ext_resource type="Script" path="res://prototypes/week2_alchemy/script_alchemy_proto.gd" id="1_proto_script"]
 
 [node name="AlchemyProto" type="Control"]
 layout_mode = 3
@@ -9,7 +9,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1_grid_script")
+script = ExtResource("1_proto_script")
 
 [node name="Background" type="ColorRect" parent="."]
 layout_mode = 1
@@ -18,483 +18,463 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.08, 0.08, 0.1, 1)
+color = Color(0.06, 0.06, 0.09, 1)
 
 [node name="TitleLabel" type="Label" parent="."]
 layout_mode = 0
-offset_left = 510.0
-offset_top = 30.0
-offset_right = 1410.0
-offset_bottom = 90.0
+offset_left = 400.0
+offset_top = 20.0
+offset_right = 1520.0
+offset_bottom = 70.0
 text = "炼丹路径规划 · 白盒原型"
 horizontal_alignment = 1
 vertical_alignment = 1
 theme_override_font_sizes/font_size = 34
-theme_override_colors/font_color = Color(0.9, 0.9, 0.9, 1)
+theme_override_colors/font_color = Color(0.92, 0.85, 0.6, 1)
 
 [node name="SubtitleLabel" type="Label" parent="."]
 layout_mode = 0
-offset_left = 600.0
-offset_top = 90.0
-offset_right = 1320.0
-offset_bottom = 120.0
-text = "鼠标拖拽绘制路径：起点 → 经过药材/避开陷阱 → 终点"
+offset_left = 400.0
+offset_top = 72.0
+offset_right = 1520.0
+offset_bottom = 100.0
+text = "① 勾选药材 → ② 滚轮控火，药材沿航线前进 → ③ 到达标点后成丹"
 horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(0.5, 0.5, 0.55, 1)
 
-[node name="GridArea" type="Control" parent="."]
+[node name="ChartContainer" type="Control" parent="."]
 layout_mode = 0
-offset_left = 719.0
-offset_top = 244.0
-offset_right = 1199.0
-offset_bottom = 726.0
+offset_left = 40.0
+offset_top = 150.0
+offset_right = 640.0
+offset_bottom = 650.0
 mouse_filter = 2
 
-[node name="GridBorder" type="ColorRect" parent="GridArea"]
+[node name="ChartBorder" type="ColorRect" parent="ChartContainer"]
 layout_mode = 0
 offset_left = -4.0
 offset_top = -4.0
-offset_right = 484.0
-offset_bottom = 484.0
-color = Color(0.4, 0.4, 0.45, 1)
+offset_right = 604.0
+offset_bottom = 504.0
+color = Color(0.35, 0.35, 0.4, 1)
 
-[node name="GridBg" type="ColorRect" parent="GridArea"]
+[node name="ChartBg" type="ColorRect" parent="ChartContainer"]
 layout_mode = 0
-offset_right = 480.0
-offset_bottom = 480.0
-color = Color(0.04, 0.04, 0.06, 1)
+offset_right = 600.0
+offset_bottom = 500.0
+color = Color(0.03, 0.04, 0.08, 1)
 
-[node name="Cell_0_0" type="ColorRect" parent="GridArea"]
+[node name="R1_WP0" type="ColorRect" parent="ChartContainer"]
 layout_mode = 0
-offset_left = 1.0
-offset_top = 1.0
-offset_right = 78.0
-offset_bottom = 78.0
-color = Color(0.14, 0.14, 0.18, 1)
+offset_left = 17.0
+offset_top = 247.0
+offset_right = 23.0
+offset_bottom = 253.0
+color = Color(0.9, 0.3, 0.25, 0.7)
 
-[node name="Cell_1_0" type="ColorRect" parent="GridArea"]
+[node name="R1_WP1" type="ColorRect" parent="ChartContainer"]
 layout_mode = 0
-offset_left = 81.0
-offset_top = 1.0
-offset_right = 158.0
-offset_bottom = 78.0
-color = Color(0.14, 0.14, 0.18, 1)
+offset_left = 117.0
+offset_top = 157.0
+offset_right = 123.0
+offset_bottom = 163.0
+color = Color(0.9, 0.3, 0.25, 0.7)
 
-[node name="Cell_2_0" type="ColorRect" parent="GridArea"]
+[node name="R1_WP2" type="ColorRect" parent="ChartContainer"]
 layout_mode = 0
-offset_left = 161.0
-offset_top = 1.0
-offset_right = 238.0
-offset_bottom = 78.0
-color = Color(0.14, 0.14, 0.18, 1)
+offset_left = 217.0
+offset_top = 287.0
+offset_right = 223.0
+offset_bottom = 293.0
+color = Color(0.9, 0.3, 0.25, 0.7)
 
-[node name="Cell_3_0" type="ColorRect" parent="GridArea"]
+[node name="R1_WP3" type="ColorRect" parent="ChartContainer"]
 layout_mode = 0
-offset_left = 241.0
-offset_top = 1.0
-offset_right = 318.0
-offset_bottom = 78.0
-color = Color(0.14, 0.14, 0.18, 1)
+offset_left = 317.0
+offset_top = 107.0
+offset_right = 323.0
+offset_bottom = 113.0
+color = Color(0.9, 0.3, 0.25, 0.7)
 
-[node name="Cell_4_0" type="ColorRect" parent="GridArea"]
+[node name="R1_WP4" type="ColorRect" parent="ChartContainer"]
 layout_mode = 0
-offset_left = 321.0
-offset_top = 1.0
-offset_right = 398.0
-offset_bottom = 78.0
-color = Color(0.14, 0.14, 0.18, 1)
+offset_left = 417.0
+offset_top = 197.0
+offset_right = 423.0
+offset_bottom = 203.0
+color = Color(0.9, 0.3, 0.25, 0.7)
 
-[node name="Cell_5_0" type="ColorRect" parent="GridArea"]
+[node name="R1_WP5" type="ColorRect" parent="ChartContainer"]
 layout_mode = 0
-offset_left = 401.0
-offset_top = 1.0
-offset_right = 478.0
-offset_bottom = 78.0
-color = Color(0.14, 0.14, 0.18, 1)
+offset_left = 517.0
+offset_top = 247.0
+offset_right = 523.0
+offset_bottom = 253.0
+color = Color(0.9, 0.3, 0.25, 0.7)
 
-[node name="Cell_0_1" type="ColorRect" parent="GridArea"]
+[node name="R2_WP0" type="ColorRect" parent="ChartContainer"]
 layout_mode = 0
-offset_left = 1.0
-offset_top = 81.0
-offset_right = 78.0
-offset_bottom = 158.0
-color = Color(0.14, 0.14, 0.18, 1)
+offset_left = 197.0
+offset_top = 17.0
+offset_right = 203.0
+offset_bottom = 23.0
+color = Color(0.25, 0.4, 0.9, 0.7)
 
-[node name="Cell_1_1" type="ColorRect" parent="GridArea"]
+[node name="R2_WP1" type="ColorRect" parent="ChartContainer"]
 layout_mode = 0
-offset_left = 81.0
-offset_top = 81.0
-offset_right = 158.0
-offset_bottom = 158.0
-color = Color(0.14, 0.14, 0.18, 1)
+offset_left = 297.0
+offset_top = 137.0
+offset_right = 303.0
+offset_bottom = 143.0
+color = Color(0.25, 0.4, 0.9, 0.7)
 
-[node name="Cell_2_1" type="ColorRect" parent="GridArea"]
+[node name="R2_WP2" type="ColorRect" parent="ChartContainer"]
 layout_mode = 0
-offset_left = 161.0
-offset_top = 81.0
-offset_right = 238.0
-offset_bottom = 158.0
-color = Color(0.14, 0.14, 0.18, 1)
+offset_left = 147.0
+offset_top = 247.0
+offset_right = 153.0
+offset_bottom = 253.0
+color = Color(0.25, 0.4, 0.9, 0.7)
 
-[node name="Cell_3_1" type="ColorRect" parent="GridArea"]
+[node name="R2_WP3" type="ColorRect" parent="ChartContainer"]
 layout_mode = 0
-offset_left = 241.0
-offset_top = 81.0
-offset_right = 318.0
-offset_bottom = 158.0
-color = Color(0.14, 0.14, 0.18, 1)
+offset_left = 77.0
+offset_top = 347.0
+offset_right = 83.0
+offset_bottom = 353.0
+color = Color(0.25, 0.4, 0.9, 0.7)
 
-[node name="Cell_4_1" type="ColorRect" parent="GridArea"]
+[node name="R2_WP4" type="ColorRect" parent="ChartContainer"]
 layout_mode = 0
-offset_left = 321.0
-offset_top = 81.0
-offset_right = 398.0
-offset_bottom = 158.0
-color = Color(0.14, 0.14, 0.18, 1)
+offset_left = 247.0
+offset_top = 437.0
+offset_right = 253.0
+offset_bottom = 443.0
+color = Color(0.25, 0.4, 0.9, 0.7)
 
-[node name="Cell_5_1" type="ColorRect" parent="GridArea"]
+[node name="R2_WP5" type="ColorRect" parent="ChartContainer"]
 layout_mode = 0
-offset_left = 401.0
-offset_top = 81.0
-offset_right = 478.0
-offset_bottom = 158.0
-color = Color(0.14, 0.14, 0.18, 1)
+offset_left = 347.0
+offset_top = 477.0
+offset_right = 353.0
+offset_bottom = 483.0
+color = Color(0.25, 0.4, 0.9, 0.7)
 
-[node name="Cell_0_2" type="ColorRect" parent="GridArea"]
+[node name="R3_WP0" type="ColorRect" parent="ChartContainer"]
 layout_mode = 0
-offset_left = 1.0
-offset_top = 161.0
-offset_right = 78.0
-offset_bottom = 238.0
-color = Color(0.14, 0.14, 0.18, 1)
+offset_left = 77.0
+offset_top = 77.0
+offset_right = 83.0
+offset_bottom = 83.0
+color = Color(0.25, 0.8, 0.35, 0.7)
 
-[node name="Cell_1_2" type="ColorRect" parent="GridArea"]
+[node name="R3_WP1" type="ColorRect" parent="ChartContainer"]
 layout_mode = 0
-offset_left = 81.0
-offset_top = 161.0
-offset_right = 158.0
-offset_bottom = 238.0
-color = Color(0.14, 0.14, 0.18, 1)
+offset_left = 247.0
+offset_top = 117.0
+offset_right = 253.0
+offset_bottom = 123.0
+color = Color(0.25, 0.8, 0.35, 0.7)
 
-[node name="Cell_2_2" type="ColorRect" parent="GridArea"]
+[node name="R3_WP2" type="ColorRect" parent="ChartContainer"]
 layout_mode = 0
-offset_left = 161.0
-offset_top = 161.0
-offset_right = 238.0
-offset_bottom = 238.0
-color = Color(0.14, 0.14, 0.18, 1)
+offset_left = 347.0
+offset_top = 247.0
+offset_right = 353.0
+offset_bottom = 253.0
+color = Color(0.25, 0.8, 0.35, 0.7)
 
-[node name="Cell_3_2" type="ColorRect" parent="GridArea"]
+[node name="R3_WP3" type="ColorRect" parent="ChartContainer"]
 layout_mode = 0
-offset_left = 241.0
-offset_top = 161.0
-offset_right = 318.0
-offset_bottom = 238.0
-color = Color(0.14, 0.14, 0.18, 1)
+offset_left = 277.0
+offset_top = 347.0
+offset_right = 283.0
+offset_bottom = 353.0
+color = Color(0.25, 0.8, 0.35, 0.7)
 
-[node name="Cell_4_2" type="ColorRect" parent="GridArea"]
+[node name="R3_WP4" type="ColorRect" parent="ChartContainer"]
 layout_mode = 0
-offset_left = 321.0
-offset_top = 161.0
-offset_right = 398.0
-offset_bottom = 238.0
-color = Color(0.14, 0.14, 0.18, 1)
+offset_left = 447.0
+offset_top = 397.0
+offset_right = 453.0
+offset_bottom = 403.0
+color = Color(0.25, 0.8, 0.35, 0.7)
 
-[node name="Cell_5_2" type="ColorRect" parent="GridArea"]
+[node name="R3_WP5" type="ColorRect" parent="ChartContainer"]
 layout_mode = 0
-offset_left = 401.0
-offset_top = 161.0
-offset_right = 478.0
-offset_bottom = 238.0
-color = Color(0.14, 0.14, 0.18, 1)
+offset_left = 497.0
+offset_top = 327.0
+offset_right = 503.0
+offset_bottom = 333.0
+color = Color(0.25, 0.8, 0.35, 0.7)
 
-[node name="Cell_0_3" type="ColorRect" parent="GridArea"]
+[node name="Herb1" type="ColorRect" parent="ChartContainer"]
 layout_mode = 0
-offset_left = 1.0
-offset_top = 241.0
-offset_right = 78.0
-offset_bottom = 318.0
-color = Color(0.14, 0.14, 0.18, 1)
+offset_left = 7.0
+offset_top = 237.0
+offset_right = 33.0
+offset_bottom = 263.0
+color = Color(0.95, 0.25, 0.2, 1)
 
-[node name="Cell_1_3" type="ColorRect" parent="GridArea"]
+[node name="Herb2" type="ColorRect" parent="ChartContainer"]
 layout_mode = 0
-offset_left = 81.0
-offset_top = 241.0
-offset_right = 158.0
-offset_bottom = 318.0
-color = Color(0.14, 0.14, 0.18, 1)
+offset_left = 187.0
+offset_top = 7.0
+offset_right = 213.0
+offset_bottom = 33.0
+color = Color(0.2, 0.4, 0.95, 1)
 
-[node name="Cell_2_3" type="ColorRect" parent="GridArea"]
+[node name="Herb3" type="ColorRect" parent="ChartContainer"]
 layout_mode = 0
-offset_left = 161.0
-offset_top = 241.0
-offset_right = 238.0
-offset_bottom = 318.0
-color = Color(0.14, 0.14, 0.18, 1)
+offset_left = 67.0
+offset_top = 67.0
+offset_right = 93.0
+offset_bottom = 93.0
+color = Color(0.2, 0.85, 0.3, 1)
 
-[node name="Cell_3_3" type="ColorRect" parent="GridArea"]
+[node name="MarkerA" type="ColorRect" parent="ChartContainer"]
 layout_mode = 0
-offset_left = 241.0
-offset_top = 241.0
-offset_right = 318.0
-offset_bottom = 318.0
-color = Color(0.14, 0.14, 0.18, 1)
+offset_left = 233.0
+offset_top = 163.0
+offset_right = 267.0
+offset_bottom = 197.0
+color = Color(0.9, 0.75, 0.15, 0.35)
 
-[node name="Cell_4_3" type="ColorRect" parent="GridArea"]
+[node name="MarkerALabel" type="Label" parent="ChartContainer"]
 layout_mode = 0
-offset_left = 321.0
-offset_top = 241.0
-offset_right = 398.0
-offset_bottom = 318.0
-color = Color(0.14, 0.14, 0.18, 1)
-
-[node name="Cell_5_3" type="ColorRect" parent="GridArea"]
-layout_mode = 0
-offset_left = 401.0
-offset_top = 241.0
-offset_right = 478.0
-offset_bottom = 318.0
-color = Color(0.14, 0.14, 0.18, 1)
-
-[node name="Cell_0_4" type="ColorRect" parent="GridArea"]
-layout_mode = 0
-offset_left = 1.0
-offset_top = 321.0
-offset_right = 78.0
-offset_bottom = 398.0
-color = Color(0.14, 0.14, 0.18, 1)
-
-[node name="Cell_1_4" type="ColorRect" parent="GridArea"]
-layout_mode = 0
-offset_left = 81.0
-offset_top = 321.0
-offset_right = 158.0
-offset_bottom = 398.0
-color = Color(0.14, 0.14, 0.18, 1)
-
-[node name="Cell_2_4" type="ColorRect" parent="GridArea"]
-layout_mode = 0
-offset_left = 161.0
-offset_top = 321.0
-offset_right = 238.0
-offset_bottom = 398.0
-color = Color(0.14, 0.14, 0.18, 1)
-
-[node name="Cell_3_4" type="ColorRect" parent="GridArea"]
-layout_mode = 0
-offset_left = 241.0
-offset_top = 321.0
-offset_right = 318.0
-offset_bottom = 398.0
-color = Color(0.14, 0.14, 0.18, 1)
-
-[node name="Cell_4_4" type="ColorRect" parent="GridArea"]
-layout_mode = 0
-offset_left = 321.0
-offset_top = 321.0
-offset_right = 398.0
-offset_bottom = 398.0
-color = Color(0.14, 0.14, 0.18, 1)
-
-[node name="Cell_5_4" type="ColorRect" parent="GridArea"]
-layout_mode = 0
-offset_left = 401.0
-offset_top = 321.0
-offset_right = 478.0
-offset_bottom = 398.0
-color = Color(0.14, 0.14, 0.18, 1)
-
-[node name="Cell_0_5" type="ColorRect" parent="GridArea"]
-layout_mode = 0
-offset_left = 1.0
-offset_top = 401.0
-offset_right = 78.0
-offset_bottom = 478.0
-color = Color(0.14, 0.14, 0.18, 1)
-
-[node name="Cell_1_5" type="ColorRect" parent="GridArea"]
-layout_mode = 0
-offset_left = 81.0
-offset_top = 401.0
-offset_right = 158.0
-offset_bottom = 478.0
-color = Color(0.14, 0.14, 0.18, 1)
-
-[node name="Cell_2_5" type="ColorRect" parent="GridArea"]
-layout_mode = 0
-offset_left = 161.0
-offset_top = 401.0
-offset_right = 238.0
-offset_bottom = 478.0
-color = Color(0.14, 0.14, 0.18, 1)
-
-[node name="Cell_3_5" type="ColorRect" parent="GridArea"]
-layout_mode = 0
-offset_left = 241.0
-offset_top = 401.0
-offset_right = 318.0
-offset_bottom = 478.0
-color = Color(0.14, 0.14, 0.18, 1)
-
-[node name="Cell_4_5" type="ColorRect" parent="GridArea"]
-layout_mode = 0
-offset_left = 321.0
-offset_top = 401.0
-offset_right = 398.0
-offset_bottom = 478.0
-color = Color(0.14, 0.14, 0.18, 1)
-
-[node name="Cell_5_5" type="ColorRect" parent="GridArea"]
-layout_mode = 0
-offset_left = 401.0
-offset_top = 401.0
-offset_right = 478.0
-offset_bottom = 478.0
-color = Color(0.14, 0.14, 0.18, 1)
-
-[node name="MarkerStart" type="ColorRect" parent="GridArea"]
-layout_mode = 0
-offset_left = 16.0
-offset_top = 16.0
-offset_right = 62.0
-offset_bottom = 62.0
-color = Color(0.15, 0.85, 0.3, 1)
-
-[node name="MarkerEnd" type="ColorRect" parent="GridArea"]
-layout_mode = 0
-offset_left = 418.0
-offset_top = 418.0
-offset_right = 462.0
-offset_bottom = 462.0
-color = Color(0.9, 0.7, 0.15, 1)
-
-[node name="Herb_2_1" type="ColorRect" parent="GridArea"]
-layout_mode = 0
-offset_left = 176.0
-offset_top = 96.0
-offset_right = 222.0
-offset_bottom = 142.0
-color = Color(0.15, 0.65, 0.85, 1)
-
-[node name="Herb_4_2" type="ColorRect" parent="GridArea"]
-layout_mode = 0
-offset_left = 336.0
-offset_top = 176.0
-offset_right = 382.0
-offset_bottom = 222.0
-color = Color(0.15, 0.65, 0.85, 1)
-
-[node name="Herb_1_3" type="ColorRect" parent="GridArea"]
-layout_mode = 0
-offset_left = 96.0
-offset_top = 256.0
-offset_right = 142.0
-offset_bottom = 302.0
-color = Color(0.15, 0.65, 0.85, 1)
-
-[node name="Herb_3_4" type="ColorRect" parent="GridArea"]
-layout_mode = 0
-offset_left = 256.0
-offset_top = 336.0
-offset_right = 302.0
-offset_bottom = 382.0
-color = Color(0.15, 0.65, 0.85, 1)
-
-[node name="Trap_3_1" type="ColorRect" parent="GridArea"]
-layout_mode = 0
-offset_left = 252.0
-offset_top = 92.0
-offset_right = 306.0
-offset_bottom = 146.0
-color = Color(0.85, 0.2, 0.15, 1)
-
-[node name="Trap_1_4" type="ColorRect" parent="GridArea"]
-layout_mode = 0
-offset_left = 92.0
-offset_top = 332.0
-offset_right = 146.0
-offset_bottom = 386.0
-color = Color(0.85, 0.2, 0.15, 1)
-
-[node name="InfoPanel" type="Panel" parent="."]
-layout_mode = 0
-offset_left = 510.0
-offset_top = 760.0
-offset_right = 1410.0
-offset_bottom = 860.0
-
-[node name="LabelSteps" type="Label" parent="InfoPanel"]
-layout_mode = 0
-offset_left = 20.0
-offset_top = 10.0
-offset_right = 200.0
-offset_bottom = 40.0
-text = "步数：0"
-theme_override_font_sizes/font_size = 18
-theme_override_colors/font_color = Color(0.85, 0.85, 0.85, 1)
-
-[node name="LabelHerbs" type="Label" parent="InfoPanel"]
-layout_mode = 0
-offset_left = 20.0
-offset_top = 50.0
-offset_right = 260.0
-offset_bottom = 80.0
-text = "药材收集：0 / 4"
-theme_override_font_sizes/font_size = 18
-theme_override_colors/font_color = Color(0.25, 0.75, 0.9, 1)
-
-[node name="LabelTraps" type="Label" parent="InfoPanel"]
-layout_mode = 0
-offset_left = 320.0
-offset_top = 10.0
-offset_right = 500.0
-offset_bottom = 40.0
-text = "陷阱触发：0 / 2"
-theme_override_font_sizes/font_size = 18
-theme_override_colors/font_color = Color(0.9, 0.35, 0.25, 1)
-
-[node name="LabelScore" type="Label" parent="InfoPanel"]
-layout_mode = 0
-offset_left = 320.0
-offset_top = 50.0
-offset_right = 550.0
-offset_bottom = 80.0
-text = "评分：0"
-theme_override_font_sizes/font_size = 18
-theme_override_colors/font_color = Color(0.9, 0.8, 0.15, 1)
-
-[node name="LabelHint" type="Label" parent="InfoPanel"]
-layout_mode = 0
-offset_left = 580.0
-offset_top = 10.0
-offset_right = 880.0
-offset_bottom = 80.0
-text = "拖拽鼠标绘制路径
-只能上下左右移动
-到达终点自动结算"
-horizontal_alignment = 2
-theme_override_font_sizes/font_size = 14
-theme_override_colors/font_color = Color(0.5, 0.5, 0.5, 1)
-
-[node name="BtnReset" type="Button" parent="."]
-layout_mode = 0
-offset_left = 1100.0
-offset_top = 880.0
-offset_right = 1220.0
-offset_bottom = 920.0
-text = "重新开始"
-theme_override_font_sizes/font_size = 18
-
-[node name="LabelResult" type="Label" parent="."]
-layout_mode = 0
-offset_left = 510.0
-offset_top = 940.0
-offset_right = 1410.0
-offset_bottom = 1000.0
-text = "请在网格上拖拽鼠标绘制炼丹路径"
+offset_left = 236.0
+offset_top = 168.0
+offset_right = 264.0
+offset_bottom = 192.0
+text = "标点A"
 horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.9, 0.75, 0.15, 0.7)
+
+[node name="MarkerB" type="ColorRect" parent="ChartContainer"]
+layout_mode = 0
+offset_left = 173.0
+offset_top = 303.0
+offset_right = 207.0
+offset_bottom = 337.0
+color = Color(0.9, 0.75, 0.15, 0.35)
+
+[node name="MarkerBLabel" type="Label" parent="ChartContainer"]
+layout_mode = 0
+offset_left = 176.0
+offset_top = 308.0
+offset_right = 204.0
+offset_bottom = 332.0
+text = "标点C"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.9, 0.75, 0.15, 0.7)
+
+[node name="MarkerC" type="ColorRect" parent="ChartContainer"]
+layout_mode = 0
+offset_left = 403.0
+offset_top = 203.0
+offset_right = 437.0
+offset_bottom = 237.0
+color = Color(0.9, 0.75, 0.15, 0.35)
+
+[node name="MarkerCLabel" type="Label" parent="ChartContainer"]
+layout_mode = 0
+offset_left = 406.0
+offset_top = 208.0
+offset_right = 434.0
+offset_bottom = 232.0
+text = "标点B"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.9, 0.75, 0.15, 0.7)
+
+[node name="ControlPanel" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 670.0
+offset_top = 150.0
+offset_right = 920.0
+offset_bottom = 680.0
+
+[node name="PanelTitle" type="Label" parent="ControlPanel"]
+layout_mode = 0
+offset_left = 15.0
+offset_top = 12.0
+offset_right = 235.0
+offset_bottom = 40.0
+text = "— 炼丹控制台 —"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.85, 0.8, 0.55, 1)
+
+[node name="LabelHerbSelect" type="Label" parent="ControlPanel"]
+layout_mode = 0
+offset_left = 15.0
+offset_top = 50.0
+offset_right = 235.0
+offset_bottom = 72.0
+text = "① 选择药材加入丹炉"
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.7, 0.7, 0.75, 1)
+
+[node name="CheckHerb1" type="CheckBox" parent="ControlPanel"]
+layout_mode = 0
+offset_left = 15.0
+offset_top = 78.0
+offset_right = 235.0
+offset_bottom = 102.0
+text = "赤乌藤 (红色航线)"
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.95, 0.35, 0.25, 1)
+theme_override_colors/font_focus_color = Color(0.95, 0.35, 0.25, 1)
+
+[node name="CheckHerb2" type="CheckBox" parent="ControlPanel"]
+layout_mode = 0
+offset_left = 15.0
+offset_top = 105.0
+offset_right = 235.0
+offset_bottom = 129.0
+text = "幽兰草 (蓝色航线)"
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.3, 0.5, 0.95, 1)
+theme_override_colors/font_focus_color = Color(0.3, 0.5, 0.95, 1)
+
+[node name="CheckHerb3" type="CheckBox" parent="ControlPanel"]
+layout_mode = 0
+offset_left = 15.0
+offset_top = 132.0
+offset_right = 235.0
+offset_bottom = 156.0
+text = "碧落芝 (绿色航线)"
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.2, 0.85, 0.35, 1)
+theme_override_colors/font_focus_color = Color(0.2, 0.85, 0.35, 1)
+
+[node name="Separator1" type="HSeparator" parent="ControlPanel"]
+layout_mode = 0
+offset_left = 15.0
+offset_top = 168.0
+offset_right = 235.0
+offset_bottom = 172.0
+
+[node name="LabelFire" type="Label" parent="ControlPanel"]
+layout_mode = 0
+offset_left = 15.0
+offset_top = 182.0
+offset_right = 235.0
+offset_bottom = 204.0
+text = "② 火势控制（滚轮 ↑↓）"
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.7, 0.7, 0.75, 1)
+
+[node name="FireBarBg" type="ColorRect" parent="ControlPanel"]
+layout_mode = 0
+offset_left = 15.0
+offset_top = 210.0
+offset_right = 235.0
+offset_bottom = 235.0
+color = Color(0.15, 0.1, 0.05, 1)
+
+[node name="FireBarFill" type="ColorRect" parent="ControlPanel"]
+layout_mode = 0
+offset_left = 15.0
+offset_top = 210.0
+offset_right = 125.0
+offset_bottom = 235.0
+color = Color(0.95, 0.4, 0.1, 1)
+
+[node name="FireLabel" type="Label" parent="ControlPanel"]
+layout_mode = 0
+offset_left = 15.0
+offset_top = 236.0
+offset_right = 235.0
+offset_bottom = 256.0
+text = "火势：50%"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.95, 0.65, 0.2, 1)
+
+[node name="Separator2" type="HSeparator" parent="ControlPanel"]
+layout_mode = 0
+offset_left = 15.0
+offset_top = 268.0
+offset_right = 235.0
+offset_bottom = 272.0
+
+[node name="BtnDilute" type="Button" parent="ControlPanel"]
+layout_mode = 0
+offset_left = 15.0
+offset_top = 280.0
+offset_right = 110.0
+offset_bottom = 315.0
+text = "稀释 (回退)"
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.5, 0.7, 0.9, 1)
+
+[node name="BtnFormPill" type="Button" parent="ControlPanel"]
+layout_mode = 0
+offset_left = 125.0
+offset_top = 280.0
+offset_right = 235.0
+offset_bottom = 315.0
+text = "成丹！"
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.95, 0.85, 0.3, 1)
+
+[node name="LabelHint" type="Label" parent="ControlPanel"]
+layout_mode = 0
+offset_left = 15.0
+offset_top = 325.0
+offset_right = 235.0
+offset_bottom = 380.0
+text = "提示：药材互相靠近
+的区域越多，成丹
+品质越高"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.45, 0.45, 0.5, 1)
+
+[node name="Separator3" type="HSeparator" parent="ControlPanel"]
+layout_mode = 0
+offset_left = 15.0
+offset_top = 390.0
+offset_right = 235.0
+offset_bottom = 394.0
+
+[node name="BtnReset" type="Button" parent="ControlPanel"]
+layout_mode = 0
+offset_left = 55.0
+offset_top = 402.0
+offset_right = 195.0
+offset_bottom = 432.0
+text = "重置丹炉"
+theme_override_font_sizes/font_size = 13
+
+[node name="LabelStatus" type="Label" parent="ControlPanel"]
+layout_mode = 0
+offset_left = 15.0
+offset_top = 445.0
+offset_right = 235.0
+offset_bottom = 520.0
+text = "
+状态：等待选择药材"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.55, 0.55, 0.6, 1)
+
+[node name="ResultLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 400.0
+offset_top = 700.0
+offset_right = 960.0
+offset_bottom = 760.0
+text = "请选择药材开始炼丹"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 22
 theme_override_colors/font_color = Color(0.6, 0.6, 0.65, 1)
