@@ -5,6 +5,7 @@ const AOE_EXPAND_SPEED: float = 4.0
 const AOE_MAX_RADIUS: float = 5.0
 const BEAM_WIDTH: float = 0.15
 const HIT_DISTANCE: float = 1.5
+const CAMERA_OFFSET: Vector3 = Vector3(0, 8, 10)
 
 const ELEMENT_NAMES: Array[String] = ["火", "水", "土", "风", "雷"]
 const EFFECT_NAMES: Array[String] = ["标准", "强化", "扩散"]
@@ -36,9 +37,11 @@ var aoe_origin: Vector3 = Vector3.ZERO
 @onready var enemy_container: Node3D = $EnemyContainer
 @onready var player_marker: MeshInstance3D = $PlayerMarker
 @onready var ground: MeshInstance3D = $Ground
+@onready var camera_3d: Camera3D = $Camera3D
 
 func _ready() -> void:
 	_setup_materials()
+	_init_camera()
 	$CanvasLayer/SpellPanel/FireButton.pressed.connect(_on_fire_pressed)
 	$CanvasLayer/SpellPanel/ResetButton.pressed.connect(_on_reset_pressed)
 
@@ -62,6 +65,14 @@ func _setup_materials() -> void:
 	ground_mat.metallic = 0.0
 	ground_mat.roughness = 1.0
 	ground.material_override = ground_mat
+
+func _init_camera() -> void:
+	_update_camera_position()
+
+func _update_camera_position() -> void:
+	var player_pos: Vector3 = player_marker.global_position
+	camera_3d.global_position = player_pos + CAMERA_OFFSET
+	camera_3d.look_at(player_pos, Vector3.UP)
 
 func _on_fire_pressed() -> void:
 	var elem_idx: int = element_select.selected
@@ -307,6 +318,8 @@ func _on_reset_pressed() -> void:
 				mat.albedo_color = Color(0.95, 0.25, 0.2)
 
 func _process(delta: float) -> void:
+	_update_camera_position()
+	
 	if is_instance_valid(active_projectile):
 		var dir: Vector3 = (projectile_target - active_projectile.global_position).normalized()
 		active_projectile.global_position += dir * PROJECTILE_SPEED * delta

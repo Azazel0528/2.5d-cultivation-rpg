@@ -51,8 +51,16 @@ offset_top = 100.0
 offset_right = 950.0
 offset_bottom = 900.0
 mouse_filter = 2
+clip_contents = true
 
-[node name="ChartBorder" type="ColorRect" parent="ChartArea"]
+[node name="ChartContent" type="Control" parent="ChartArea"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 900.0
+offset_bottom = 800.0
+
+[node name="ChartBorder" type="ColorRect" parent="ChartArea/ChartContent"]
 layout_mode = 0
 offset_left = -4.0
 offset_top = -4.0
@@ -60,13 +68,13 @@ offset_right = 904.0
 offset_bottom = 804.0
 color = Color(0.25, 0.25, 0.3, 1)
 
-[node name="ChartBg" type="ColorRect" parent="ChartArea"]
+[node name="ChartBg" type="ColorRect" parent="ChartArea/ChartContent"]
 layout_mode = 0
 offset_right = 900.0
 offset_bottom = 800.0
 color = Color(0.02, 0.02, 0.04, 1)
 
-[node name="GridV1" type="ColorRect" parent="ChartArea"]
+[node name="GridV1" type="ColorRect" parent="ChartArea/ChartContent"]
 layout_mode = 0
 offset_left = 150.0
 offset_top = 0.0
@@ -74,7 +82,7 @@ offset_right = 152.0
 offset_bottom = 800.0
 color = Color(0.12, 0.12, 0.16, 0.4)
 
-[node name="GridV2" type="ColorRect" parent="ChartArea"]
+[node name="GridV2" type="ColorRect" parent="ChartArea/ChartContent"]
 layout_mode = 0
 offset_left = 300.0
 offset_top = 0.0
@@ -82,7 +90,7 @@ offset_right = 302.0
 offset_bottom = 800.0
 color = Color(0.12, 0.12, 0.16, 0.4)
 
-[node name="GridV3" type="ColorRect" parent="ChartArea"]
+[node name="GridV3" type="ColorRect" parent="ChartArea/ChartContent"]
 layout_mode = 0
 offset_left = 450.0
 offset_top = 0.0
@@ -90,7 +98,7 @@ offset_right = 452.0
 offset_bottom = 800.0
 color = Color(0.12, 0.12, 0.16, 0.4)
 
-[node name="GridV4" type="ColorRect" parent="ChartArea"]
+[node name="GridV4" type="ColorRect" parent="ChartArea/ChartContent"]
 layout_mode = 0
 offset_left = 600.0
 offset_top = 0.0
@@ -98,7 +106,7 @@ offset_right = 602.0
 offset_bottom = 800.0
 color = Color(0.12, 0.12, 0.16, 0.4)
 
-[node name="GridV5" type="ColorRect" parent="ChartArea"]
+[node name="GridV5" type="ColorRect" parent="ChartArea/ChartContent"]
 layout_mode = 0
 offset_left = 750.0
 offset_top = 0.0
