@@ -7,7 +7,6 @@ const FIRE_DEFAULT: float = 50.0
 const FIRE_STEP: float = 5.0
 const FIRE_SPEED_MULTIPLIER: float = 0.3
 const DILUTE_PULL_RATIO: float = 0.1
-
 const ORIGIN_POS: Vector2 = Vector2(450.0, 400.0)
 
 var fire_intensity: float = FIRE_DEFAULT
@@ -20,20 +19,17 @@ var is_completed: bool = false
 
 @onready var chart_area: Control = $ChartArea
 @onready var result_label: Label = $ResultLabel
-
 @onready var btn_add_a: Button = $ControlPanel/BtnAddA
 @onready var btn_add_b: Button = $ControlPanel/BtnAddB
 @onready var btn_add_c: Button = $ControlPanel/BtnAddC
 @onready var label_added: Label = $ControlPanel/LabelAdded
 @onready var label_current: Label = $ControlPanel/LabelCurrent
-
 @onready var fire_bar_fill: ColorRect = $ControlPanel/FireBarFill
 @onready var fire_label: Label = $ControlPanel/FireLabel
 
 var herb_icon: ColorRect = null
 var route_lines: Array[Line2D] = []
 var marker_positions: Array[Vector2] = []
-
 var herb_colors: Array[Color] = [
 	Color(0.95, 0.25, 0.2, 1),
 	Color(0.2, 0.45, 0.95, 1),
@@ -46,7 +42,7 @@ func _ready() -> void:
 	_gather_herb_icon()
 	_gather_route_lines()
 	_connect_signals()
-	_reset_to_initial()
+	_reset_state()
 	_update_fire_display()
 
 func _build_routes() -> void:
@@ -147,7 +143,6 @@ func _show_route_line(herb_idx: int) -> void:
 	for i in range(route_lines.size()):
 		if is_instance_valid(route_lines[i]):
 			route_lines[i].visible = (i == herb_idx)
-	
 	if herb_idx >= 0 and herb_idx < route_lines.size():
 		var line: Line2D = route_lines[herb_idx]
 		var base_pos: Vector2 = _get_current_base_position()
@@ -171,12 +166,10 @@ func _update_ui_state() -> void:
 	for idx in add_order:
 		if idx >= 0 and idx < HERB_COUNT:
 			added_names.append(herb_names[idx])
-
 	if added_names.is_empty():
 		label_added.text = "已加入：无"
 	else:
 		label_added.text = "已加入：" + " → ".join(added_names)
-
 	if current_herb_idx >= 0 and current_herb_idx < HERB_COUNT:
 		label_current.text = "当前控制：" + herb_names[current_herb_idx]
 	else:
@@ -206,16 +199,13 @@ func _get_herb_position(herb_idx: int) -> Vector2:
 	var route: Array = herb_routes[herb_idx]
 	if route.is_empty():
 		return ORIGIN_POS
-
 	var base_pos: Vector2 = ORIGIN_POS
 	var order_pos: int = add_order.find(herb_idx)
 	if order_pos > 0:
 		var prev_idx: int = add_order[order_pos - 1]
 		base_pos = _get_herb_position(prev_idx)
-
 	var route_pos: Vector2 = _interpolate_route(route, herb_progress[herb_idx])
 	var relative_offset: Vector2 = route_pos - route[0]
-
 	return base_pos + relative_offset
 
 func _interpolate_route(waypoints: Array, progress: float) -> Vector2:
@@ -226,12 +216,10 @@ func _interpolate_route(waypoints: Array, progress: float) -> Vector2:
 		return waypoints[0]
 	if progress >= 1.0:
 		return waypoints[n - 1]
-
 	var segment_count: int = n - 1
 	var segment: float = progress * segment_count
 	var i: int = int(segment)
 	var t: float = segment - i
-
 	return waypoints[i].lerp(waypoints[i + 1], t)
 
 func _update_herb_position() -> void:
@@ -239,7 +227,6 @@ func _update_herb_position() -> void:
 		return
 	if current_herb_idx < 0:
 		return
-
 	var pos: Vector2 = _get_herb_position(current_herb_idx)
 	var half_size: float = (herb_icon.offset_right - herb_icon.offset_left) * 0.5
 	herb_icon.offset_left = pos.x - half_size
@@ -256,18 +243,15 @@ func _calculate_quality() -> int:
 	var final_pos: Vector2 = _get_final_position()
 	var nearest_dist: float = INF
 	var nearest_name: String = "无"
-
 	for i in range(marker_positions.size()):
 		var d: float = final_pos.distance_to(marker_positions[i])
 		if d < nearest_dist:
 			nearest_dist = d
 			var labels: Array[String] = ["标点A", "标点B", "标点C"]
 			nearest_name = labels[i]
-
 	var score: float = 100.0
 	score -= nearest_dist * 0.35
 	score += (add_order.size() - 1) * 30
-
 	return max(0, int(score))
 
 func _get_evaluation(quality: int) -> String:
@@ -285,7 +269,6 @@ func _on_dilute_pressed() -> void:
 		return
 	if add_order.is_empty():
 		return
-
 	for idx in add_order:
 		var current_pos: Vector2 = _get_herb_position(idx)
 		var direction: Vector2 = (ORIGIN_POS - current_pos).normalized()
@@ -294,7 +277,6 @@ func _on_dilute_pressed() -> void:
 		var route: Array = herb_routes[idx]
 		if not route.is_empty():
 			herb_progress[idx] = _find_progress_for_position(route, new_pos, idx)
-	
 	_update_herb_position()
 
 func _find_progress_for_position(route: Array, target_pos: Vector2, herb_idx: int) -> float:
@@ -303,13 +285,10 @@ func _find_progress_for_position(route: Array, target_pos: Vector2, herb_idx: in
 	if order_pos > 0:
 		var prev_idx: int = add_order[order_pos - 1]
 		base_pos = _get_herb_position(prev_idx)
-
 	var start_offset: Vector2 = route[0] - ORIGIN_POS
 	var local_target: Vector2 = target_pos - base_pos + start_offset
-
 	var min_dist: float = INF
 	var best_progress: float = 0.0
-
 	for test_progress in range(0, 101):
 		var p: float = test_progress / 100.0
 		var route_pos: Vector2 = _interpolate_route(route, p)
@@ -317,21 +296,17 @@ func _find_progress_for_position(route: Array, target_pos: Vector2, herb_idx: in
 		if d < min_dist:
 			min_dist = d
 			best_progress = p
-
 	return best_progress
 
 func _on_form_pill_pressed() -> void:
 	if is_completed:
 		return
-
 	if add_order.is_empty():
 		result_label.text = "请先加入药材！"
 		return
-
 	is_completed = true
 	var quality: int = _calculate_quality()
 	var evaluation: String = _get_evaluation(quality)
-
 	var final_pos: Vector2 = _get_final_position()
 	var nearest_dist: float = INF
 	var nearest_name: String = "无"
@@ -341,9 +316,7 @@ func _on_form_pill_pressed() -> void:
 			nearest_dist = d
 			var labels: Array[String] = ["标点A", "标点B", "标点C"]
 			nearest_name = labels[i]
-
 	result_label.text = "成丹！" + evaluation + "（" + str(quality) + "分）| 最靠近：" + nearest_name
-
 	if quality >= 90:
 		result_label.set("theme_override_colors/font_color", Color(0.2, 0.95, 0.35, 1))
 	elif quality >= 50:
@@ -352,30 +325,26 @@ func _on_form_pill_pressed() -> void:
 		result_label.set("theme_override_colors/font_color", Color(0.9, 0.35, 0.2, 1))
 
 func _on_reset_pressed() -> void:
-	_reset_to_initial()
+	_reset_state()
 	_update_fire_display()
 
-func _reset_to_initial() -> void:
+func _reset_state() -> void:
 	is_completed = false
 	fire_intensity = FIRE_DEFAULT
 	current_herb_idx = -1
 	add_order.clear()
-
 	for i in range(HERB_COUNT):
 		herb_added[i] = false
 		herb_progress[i] = 0.0
-
 	for line in route_lines:
 		if is_instance_valid(line):
 			line.visible = false
-
 	if herb_icon and is_instance_valid(herb_icon):
 		herb_icon.visible = false
 		herb_icon.offset_left = 435.0
 		herb_icon.offset_top = 385.0
 		herb_icon.offset_right = 465.0
 		herb_icon.offset_bottom = 415.0
-
 	_update_ui_state()
 	result_label.text = "请加入药材开始炼丹"
 	result_label.set("theme_override_colors/font_color", Color(0.6, 0.6, 0.65, 1))
@@ -387,7 +356,6 @@ func _process(delta: float) -> void:
 		return
 	if not herb_added[current_herb_idx]:
 		return
-
 	var speed: float = (fire_intensity / FIRE_MAX) * FIRE_SPEED_MULTIPLIER * delta
 	herb_progress[current_herb_idx] = min(1.0, herb_progress[current_herb_idx] + speed)
 	_update_herb_position()
@@ -397,7 +365,6 @@ func _input(event: InputEvent) -> void:
 		return
 	if current_herb_idx < 0:
 		return
-
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
 			fire_intensity = min(FIRE_MAX, fire_intensity + FIRE_STEP)
