@@ -114,7 +114,7 @@ offset_right = 752.0
 offset_bottom = 800.0
 color = Color(0.12, 0.12, 0.16, 0.4)
 
-[node name="GridH1" type="ColorRect" parent="ChartArea"]
+[node name="GridH1" type="ColorRect" parent="ChartArea/ChartContent"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 150.0
@@ -122,7 +122,7 @@ offset_right = 900.0
 offset_bottom = 152.0
 color = Color(0.12, 0.12, 0.16, 0.4)
 
-[node name="GridH2" type="ColorRect" parent="ChartArea"]
+[node name="GridH2" type="ColorRect" parent="ChartArea/ChartContent"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 300.0
@@ -130,7 +130,7 @@ offset_right = 900.0
 offset_bottom = 302.0
 color = Color(0.12, 0.12, 0.16, 0.4)
 
-[node name="GridH3" type="ColorRect" parent="ChartArea"]
+[node name="GridH3" type="ColorRect" parent="ChartArea/ChartContent"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 450.0
@@ -138,7 +138,7 @@ offset_right = 900.0
 offset_bottom = 452.0
 color = Color(0.12, 0.12, 0.16, 0.4)
 
-[node name="GridH4" type="ColorRect" parent="ChartArea"]
+[node name="GridH4" type="ColorRect" parent="ChartArea/ChartContent"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 600.0
@@ -146,7 +146,7 @@ offset_right = 900.0
 offset_bottom = 602.0
 color = Color(0.12, 0.12, 0.16, 0.4)
 
-[node name="GridH5" type="ColorRect" parent="ChartArea"]
+[node name="GridH5" type="ColorRect" parent="ChartArea/ChartContent"]
 layout_mode = 0
 offset_left = 0.0
 offset_top = 750.0
@@ -154,7 +154,7 @@ offset_right = 900.0
 offset_bottom = 752.0
 color = Color(0.12, 0.12, 0.16, 0.4)
 
-[node name="OriginPoint" type="ColorRect" parent="ChartArea"]
+[node name="OriginPoint" type="ColorRect" parent="ChartArea/ChartContent"]
 layout_mode = 0
 offset_left = 440.0
 offset_top = 390.0
@@ -162,7 +162,7 @@ offset_right = 460.0
 offset_bottom = 410.0
 color = Color(1.0, 1.0, 1.0, 0.8)
 
-[node name="OriginLabel" type="Label" parent="ChartArea"]
+[node name="OriginLabel" type="Label" parent="ChartArea/ChartContent"]
 layout_mode = 0
 offset_left = 420.0
 offset_top = 415.0
@@ -173,25 +173,25 @@ horizontal_alignment = 1
 theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(0.8, 0.8, 0.85, 0.9)
 
-[node name="RouteALine" type="Line2D" parent="ChartArea"]
+[node name="RouteALine" type="Line2D" parent="ChartArea/ChartContent"]
 visible = false
 points = PackedVector2Array(450, 400, 380, 330, 310, 260, 240, 190, 170, 120, 100, 50, 50, 50)
 width = 3.0
 default_color = Color(0.95, 0.25, 0.2, 0.7)
 
-[node name="RouteBLine" type="Line2D" parent="ChartArea"]
+[node name="RouteBLine" type="Line2D" parent="ChartArea/ChartContent"]
 visible = false
 points = PackedVector2Array(450, 400, 520, 470, 590, 540, 660, 610, 730, 680, 800, 750, 850, 800)
 width = 3.0
 default_color = Color(0.2, 0.45, 0.95, 0.7)
 
-[node name="RouteCLine" type="Line2D" parent="ChartArea"]
+[node name="RouteCLine" type="Line2D" parent="ChartArea/ChartContent"]
 visible = false
 points = PackedVector2Array(450, 400, 520, 330, 590, 260, 660, 190, 730, 120, 800, 50, 850, 50)
 width = 3.0
 default_color = Color(0.2, 0.85, 0.35, 0.7)
 
-[node name="MarkerA" type="ColorRect" parent="ChartArea"]
+[node name="MarkerA" type="ColorRect" parent="ChartArea/ChartContent"]
 layout_mode = 0
 offset_left = 70.0
 offset_top = 20.0
@@ -199,7 +199,7 @@ offset_right = 130.0
 offset_bottom = 80.0
 color = Color(0.9, 0.75, 0.15, 0.3)
 
-[node name="MarkerALabel" type="Label" parent="ChartArea"]
+[node name="MarkerALabel" type="Label" parent="ChartArea/ChartContent"]
 layout_mode = 0
 offset_left = 75.0
 offset_top = 35.0
@@ -211,7 +211,7 @@ vertical_alignment = 1
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.9, 0.75, 0.15, 0.8)
 
-[node name="MarkerB" type="ColorRect" parent="ChartArea"]
+[node name="MarkerB" type="ColorRect" parent="ChartArea/ChartContent"]
 layout_mode = 0
 offset_left = 770.0
 offset_top = 720.0
@@ -219,7 +219,7 @@ offset_right = 830.0
 offset_bottom = 780.0
 color = Color(0.9, 0.75, 0.15, 0.3)
 
-[node name="MarkerBLabel" type="Label" parent="ChartArea"]
+[node name="MarkerBLabel" type="Label" parent="ChartArea/ChartContent"]
 layout_mode = 0
 offset_left = 775.0
 offset_top = 735.0
@@ -231,7 +231,7 @@ vertical_alignment = 1
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.9, 0.75, 0.15, 0.8)
 
-[node name="MarkerC" type="ColorRect" parent="ChartArea"]
+[node name="MarkerC" type="ColorRect" parent="ChartArea/ChartContent"]
 layout_mode = 0
 offset_left = 770.0
 offset_top = 20.0
@@ -239,7 +239,7 @@ offset_right = 830.0
 offset_bottom = 80.0
 color = Color(0.9, 0.75, 0.15, 0.3)
 
-[node name="MarkerCLabel" type="Label" parent="ChartArea"]
+[node name="MarkerCLabel" type="Label" parent="ChartArea/ChartContent"]
 layout_mode = 0
 offset_left = 775.0
 offset_top = 35.0
@@ -251,7 +251,7 @@ vertical_alignment = 1
 theme_override_font_sizes/font_size = 13
 theme_override_colors/font_color = Color(0.9, 0.75, 0.15, 0.8)
 
-[node name="RouteALabel" type="Label" parent="ChartArea"]
+[node name="RouteALabel" type="Label" parent="ChartArea/ChartContent"]
 layout_mode = 0
 offset_left = 280.0
 offset_top = 280.0
@@ -261,7 +261,7 @@ text = "← 赤乌藤航线"
 theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(0.95, 0.35, 0.25, 0.9)
 
-[node name="RouteBLabel" type="Label" parent="ChartArea"]
+[node name="RouteBLabel" type="Label" parent="ChartArea/ChartContent"]
 layout_mode = 0
 offset_left = 560.0
 offset_top = 560.0
@@ -271,7 +271,7 @@ text = "幽兰草航线 →"
 theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(0.3, 0.55, 0.95, 0.9)
 
-[node name="RouteCLabel" type="Label" parent="ChartArea"]
+[node name="RouteCLabel" type="Label" parent="ChartArea/ChartContent"]
 layout_mode = 0
 offset_left = 560.0
 offset_top = 280.0
@@ -281,7 +281,7 @@ text = "碧落芝航线 →"
 theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(0.3, 0.9, 0.4, 0.9)
 
-[node name="HerbIcon" type="ColorRect" parent="ChartArea"]
+[node name="HerbIcon" type="ColorRect" parent="ChartArea/ChartContent"]
 visible = false
 layout_mode = 0
 offset_left = 435.0

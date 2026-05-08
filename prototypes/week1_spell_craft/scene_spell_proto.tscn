@@ -74,14 +74,14 @@ surface_material_override/0 = SubResource("Mat_Enemy")
 anchors_preset = 0
 offset_left = 20.0
 offset_top = 20.0
-offset_right = 280.0
-offset_bottom = 520.0
+offset_right = 300.0
+offset_bottom = 640.0
 
 [node name="TitleLabel" type="Label" parent="CanvasLayer/SpellPanel"]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 12.0
-offset_right = 244.0
+offset_right = 264.0
 offset_bottom = 44.0
 text = "法术拼接 - 白盒测试"
 
@@ -89,118 +89,173 @@ text = "法术拼接 - 白盒测试"
 layout_mode = 0
 offset_left = 16.0
 offset_top = 52.0
-offset_right = 244.0
+offset_right = 264.0
 offset_bottom = 72.0
-text = "① 核心元素"
+text = "① 五行"
 
 [node name="ElementSelect" type="OptionButton" parent="CanvasLayer/SpellPanel"]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 76.0
-offset_right = 244.0
+offset_right = 264.0
 offset_bottom = 108.0
 item_count = 5
-text = "火 (Fire)"
-popup/item_0/text = "火 (Fire)"
+text = "金"
+popup/item_0/text = "金"
 popup/item_0/id = 0
-popup/item_1/text = "水 (Water)"
+popup/item_1/text = "木"
 popup/item_1/id = 1
-popup/item_2/text = "土 (Earth)"
+popup/item_2/text = "水"
 popup/item_2/id = 2
-popup/item_3/text = "风 (Wind)"
+popup/item_3/text = "火"
 popup/item_3/id = 3
-popup/item_4/text = "雷 (Lightning)"
+popup/item_4/text = "土"
 popup/item_4/id = 4
 
 [node name="EffectLabel" type="Label" parent="CanvasLayer/SpellPanel"]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 120.0
-offset_right = 244.0
+offset_right = 264.0
 offset_bottom = 140.0
-text = "② 效果修饰"
+text = "② 妙法"
 
 [node name="EffectSelect" type="OptionButton" parent="CanvasLayer/SpellPanel"]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 144.0
-offset_right = 244.0
+offset_right = 264.0
 offset_bottom = 176.0
-item_count = 3
-text = "标准 (Standard)"
-popup/item_0/text = "标准 (Standard)"
+item_count = 5
+text = "强力"
+popup/item_0/text = "强力"
 popup/item_0/id = 0
-popup/item_1/text = "强化 (Power)"
+popup/item_1/text = "节能"
 popup/item_1/id = 1
-popup/item_2/text = "扩散 (Spread)"
+popup/item_2/text = "广泛"
 popup/item_2/id = 2
+popup/item_3/text = "三重"
+popup/item_3/id = 3
+popup/item_4/text = "双重"
+popup/item_4/id = 4
 
 [node name="FormLabel" type="Label" parent="CanvasLayer/SpellPanel"]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 188.0
-offset_right = 244.0
+offset_right = 264.0
 offset_bottom = 208.0
-text = "③ 形态修饰"
+text = "③ 形态"
 
 [node name="FormSelect" type="OptionButton" parent="CanvasLayer/SpellPanel"]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 212.0
-offset_right = 244.0
+offset_right = 264.0
 offset_bottom = 244.0
-item_count = 3
-text = "弹道 (Projectile)"
-popup/item_0/text = "弹道 (Projectile)"
+item_count = 5
+text = "长条"
+popup/item_0/text = "长条"
 popup/item_0/id = 0
-popup/item_1/text = "范围 (AoE)"
+popup/item_1/text = "散发"
 popup/item_1/id = 1
-popup/item_2/text = "光束 (Beam)"
+popup/item_2/text = "聚焦"
 popup/item_2/id = 2
+popup/item_3/text = "弹道"
+popup/item_3/id = 3
+popup/item_4/text = "广域扩散"
+popup/item_4/id = 4
+
+[node name="CarrierLabel" type="Label" parent="CanvasLayer/SpellPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 256.0
+offset_right = 264.0
+offset_bottom = 276.0
+text = "④ 载体"
+
+[node name="CarrierSelect" type="OptionButton" parent="CanvasLayer/SpellPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 280.0
+offset_right = 264.0
+offset_bottom = 312.0
+item_count = 3
+text = "符箓"
+popup/item_0/text = "符箓"
+popup/item_0/id = 0
+popup/item_1/text = "法杖"
+popup/item_1/id = 1
+popup/item_2/text = "飞剑"
+popup/item_2/id = 2
+
+[node name="ChargeBarBg" type="ColorRect" parent="CanvasLayer/SpellPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 324.0
+offset_right = 264.0
+offset_bottom = 344.0
+color = Color(0.15, 0.15, 0.18, 1)
+
+[node name="ChargeBarFill" type="ColorRect" parent="CanvasLayer/SpellPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 324.0
+offset_right = 264.0
+offset_bottom = 344.0
+color = Color(0.2, 0.65, 0.95, 1)
+
+[node name="ChargeLabel" type="Label" parent="CanvasLayer/SpellPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 348.0
+offset_right = 264.0
+offset_bottom = 368.0
+text = "剩余：5 次"
 
 [node name="FireButton" type="Button" parent="CanvasLayer/SpellPanel"]
 layout_mode = 0
 offset_left = 16.0
-offset_top = 260.0
-offset_right = 244.0
-offset_bottom = 300.0
+offset_top = 380.0
+offset_right = 264.0
+offset_bottom = 420.0
 text = "🔥 发射法术"
 
 [node name="Separator" type="HSeparator" parent="CanvasLayer/SpellPanel"]
 layout_mode = 0
 offset_left = 16.0
-offset_top = 312.0
-offset_right = 244.0
-offset_bottom = 316.0
+offset_top = 432.0
+offset_right = 264.0
+offset_bottom = 436.0
 
 [node name="ComboLabel" type="Label" parent="CanvasLayer/SpellPanel"]
 layout_mode = 0
 offset_left = 16.0
-offset_top = 324.0
-offset_right = 244.0
-offset_bottom = 352.0
+offset_top = 444.0
+offset_right = 264.0
+offset_bottom = 472.0
 text = "已尝试：0 种组合"
 
 [node name="LastSpellLabel" type="Label" parent="CanvasLayer/SpellPanel"]
 layout_mode = 0
 offset_left = 16.0
-offset_top = 356.0
-offset_right = 244.0
-offset_bottom = 400.0
+offset_top = 480.0
+offset_right = 264.0
+offset_bottom = 520.0
 text = "上一法术：-"
 
 [node name="ResultLabel" type="Label" parent="CanvasLayer/SpellPanel"]
 layout_mode = 0
 offset_left = 16.0
-offset_top = 408.0
-offset_right = 244.0
-offset_bottom = 456.0
+offset_top = 528.0
+offset_right = 264.0
+offset_bottom = 576.0
 text = "命中：-"
 
 [node name="ResetButton" type="Button" parent="CanvasLayer/SpellPanel"]
 layout_mode = 0
 offset_left = 16.0
-offset_top = 468.0
-offset_right = 244.0
-offset_bottom = 500.0
+offset_top = 592.0
+offset_right = 264.0
+offset_bottom = 624.0
 text = "🔄 重置场景"

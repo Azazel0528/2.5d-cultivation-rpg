@@ -19,7 +19,15 @@ var current_herb_idx: int = -1
 var is_completed: bool = false
 var is_diluting: bool = false
 
+const CAMERA_FOLLOW_SPEED: float = 5.0
+const CHART_VIEW_W: float = 900.0
+const CHART_VIEW_H: float = 800.0
+var camera_offset: Vector2 = Vector2.ZERO
+var camera_target: Vector2 = Vector2.ZERO
+var endpoint_markers: Array[ColorRect] = []
+
 @onready var chart_area: Control = $ChartArea
+@onready var chart_content: Control = $ChartArea/ChartContent
 @onready var result_label: Label = $ResultLabel
 @onready var btn_add_a: Button = $ControlPanel/BtnAddA
 @onready var btn_add_b: Button = $ControlPanel/BtnAddB
@@ -56,6 +64,7 @@ func _ready() -> void:
 	_connect_signals()
 	_reset_state()
 	_update_fire_display()
+	_gather_endpoint_markers()
 
 func gather_nodes() -> void:
 	_gather_markers()
@@ -82,12 +91,7 @@ func compute_route_world(herb_idx: int) -> PackedVector2Array:
 	
 	var base_pos: Vector2 = ORIGIN_POS
 	if not add_order.is_empty():
-		var order_pos: int = add_order.find(herb_idx)
-		if order_pos > 0:
-			var prev_idx: int = add_order[order_pos - 1]
-			var prev_routes: Array = herb_routes_world[prev_idx]
-			if not prev_routes.is_empty():
-				base_pos = prev_routes[prev_routes.size() - 1]
+		base_pos = _get_herb_current_position()
 	
 	var world_points: PackedVector2Array = PackedVector2Array()
 	if rel_route.is_empty():
@@ -96,6 +100,13 @@ func compute_route_world(herb_idx: int) -> PackedVector2Array:
 	for pt in rel_route:
 		world_points.append(base_pos + (pt - rel_start))
 	return world_points
+
+func _get_herb_current_position() -> Vector2:
+	if herb_icon and is_instance_valid(herb_icon):
+		var cx: float = (herb_icon.offset_left + herb_icon.offset_right) * 0.5
+		var cy: float = (herb_icon.offset_top + herb_icon.offset_bottom) * 0.5
+		return Vector2(cx, cy)
+	return ORIGIN_POS
 
 func update_route_world(herb_idx: int) -> void:
 	while herb_routes_world.size() <= herb_idx:
@@ -125,21 +136,29 @@ func _gather_markers() -> void:
 	marker_positions.clear()
 	for label in ["A", "B", "C"]:
 		var marker_name: String = "Marker" + label
-		var marker: ColorRect = chart_area.get_node_or_null(marker_name) as ColorRect
+		var marker: ColorRect = chart_content.get_node_or_null(marker_name) as ColorRect
 		if marker:
 			var center_x: float = (marker.offset_left + marker.offset_right) * 0.5
 			var center_y: float = (marker.offset_top + marker.offset_bottom) * 0.5
 			marker_positions.append(Vector2(center_x, center_y))
 
 func _gather_herb_icon() -> void:
-	herb_icon = chart_area.get_node_or_null("HerbIcon") as ColorRect
+	herb_icon = chart_content.get_node_or_null("HerbIcon") as ColorRect
 
 func _gather_route_lines() -> void:
 	route_lines.clear()
 	for name in ["RouteALine", "RouteBLine", "RouteCLine"]:
-		var line: Line2D = chart_area.get_node_or_null(name) as Line2D
+		var line: Line2D = chart_content.get_node_or_null(name) as Line2D
 		if line:
 			route_lines.append(line)
+
+func _gather_endpoint_markers() -> void:
+	endpoint_markers.clear()
+	for name in ["MarkerA", "MarkerB", "MarkerC"]:
+		var marker: ColorRect = chart_content.get_node_or_null(name) as ColorRect
+		if marker:
+			endpoint_markers.append(marker)
+	_reset_endpoint_highlight()
 
 func _connect_signals() -> void:
 	btn_add_a.pressed.connect(_on_add_herb_a)
@@ -173,6 +192,8 @@ func _on_add_herb(idx: int) -> void:
 	_update_herb_icon_color(idx)
 	_update_herb_position()
 	_update_ui_state()
+	_update_endpoint_highlight()
+	_update_camera_target()
 
 func _update_herb_icon_color(herb_idx: int) -> void:
 	if herb_icon and is_instance_valid(herb_icon):
@@ -194,6 +215,29 @@ func _update_ui_state() -> void:
 		label_current.text = "当前控制：" + herb_names[current_herb_idx]
 	else:
 		label_current.text = "当前控制：无"
+
+func _update_endpoint_highlight() -> void:
+	_reset_endpoint_highlight()
+	if add_order.is_empty():
+		return
+	var last_idx: int = add_order.back()
+	if last_idx >= 0 and last_idx < endpoint_markers.size():
+		var marker: ColorRect = endpoint_markers[last_idx]
+		if marker and is_instance_valid(marker):
+			marker.color = Color(0.95, 0.85, 0.3, 0.7)
+
+func _reset_endpoint_highlight() -> void:
+	for marker in endpoint_markers:
+		if marker and is_instance_valid(marker):
+			marker.color = Color(0.9, 0.75, 0.15, 0.3)
+
+func _update_camera_target() -> void:
+	if is_diluting:
+		return
+	if current_herb_idx < 0:
+		return
+	var pos: Vector2 = get_herb_world_pos(current_herb_idx)
+	camera_target = pos - Vector2(CHART_VIEW_W * 0.5, CHART_VIEW_H * 0.5)
 
 func _update_fire_display() -> void:
 	if fire_bar_fill and is_instance_valid(fire_bar_fill):
@@ -355,6 +399,14 @@ func _reset_state() -> void:
 		herb_icon.offset_top = 385.0
 		herb_icon.offset_right = 465.0
 		herb_icon.offset_bottom = 415.0
+	_reset_endpoint_highlight()
+	camera_offset = Vector2.ZERO
+	camera_target = Vector2.ZERO
+	if chart_content and is_instance_valid(chart_content):
+		chart_content.offset_left = 0.0
+		chart_content.offset_top = 0.0
+		chart_content.offset_right = CHART_VIEW_W
+		chart_content.offset_bottom = CHART_VIEW_H
 	_update_ui_state()
 	result_label.text = "请加入药材开始炼丹"
 	result_label.set("theme_override_colors/font_color", Color(0.6, 0.6, 0.65, 1))
@@ -366,12 +418,27 @@ func _process(delta: float) -> void:
 	process_dilute(delta)
 	
 	if current_herb_idx < 0 or current_herb_idx >= HERB_COUNT:
+		_process_camera(delta)
 		return
 	if not herb_added[current_herb_idx]:
+		_process_camera(delta)
 		return
 	var speed: float = (fire_intensity / FIRE_MAX) * FIRE_SPEED_MULTIPLIER * delta
 	herb_progress[current_herb_idx] = min(1.0, max(0.0, herb_progress[current_herb_idx] + speed))
 	_update_herb_position()
+	_update_camera_target()
+	_process_camera(delta)
+
+func _process_camera(delta: float) -> void:
+	if not chart_content or not is_instance_valid(chart_content):
+		return
+	camera_offset = camera_offset.lerp(camera_target, CAMERA_FOLLOW_SPEED * delta)
+	camera_offset.x = clamp(camera_offset.x, -500.0, 1000.0)
+	camera_offset.y = clamp(camera_offset.y, -500.0, 1000.0)
+	chart_content.offset_left = -camera_offset.x
+	chart_content.offset_top = -camera_offset.y
+	chart_content.offset_right = chart_content.offset_left + CHART_VIEW_W
+	chart_content.offset_bottom = chart_content.offset_top + CHART_VIEW_H
 
 func _input(event: InputEvent) -> void:
 	if is_completed:
