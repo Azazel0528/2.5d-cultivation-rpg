@@ -163,9 +163,20 @@ func _update_charge_display() -> void:
 		charge_bar_fill.offset_right = charge_bar_fill.offset_left + fill_width
 
 func _update_slot_display() -> void:
-	slot1_content.text = ELEMENT_DATA[slot_element].name if slot_element >= 0 else "空"
-	slot2_content.text = EFFECT_DATA[slot_effect].name if slot_effect >= 0 else "空"
-	slot3_content.text = FORM_DATA[slot_form].name if slot_form >= 0 else "空"
+	if slot_element >= 0 and slot_element < ELEMENT_DATA.size():
+		slot1_content.text = ELEMENT_DATA[slot_element].name
+	else:
+		slot1_content.text = "空"
+	
+	if slot_effect >= 0 and slot_effect < EFFECT_DATA.size():
+		slot2_content.text = EFFECT_DATA[slot_effect].name
+	else:
+		slot2_content.text = "空"
+	
+	if slot_form >= 0 and slot_form < FORM_DATA.size():
+		slot3_content.text = FORM_DATA[slot_form].name
+	else:
+		slot3_content.text = "空"
 	
 	if slot_element >= 0 and slot_element < ELEMENT_DATA.size():
 		var color: Color = ELEMENT_DATA[slot_element].color
@@ -193,6 +204,10 @@ func _get_control_at_mouse() -> Control:
 func _on_fire_pressed() -> void:
 	if slot_element < 0 or slot_effect < 0 or slot_form < 0:
 		result_label.text = "请先拖拽核心填满三个槽位！"
+		return
+	
+	if slot_element >= ELEMENT_DATA.size() or slot_effect >= EFFECT_DATA.size() or slot_form >= FORM_DATA.size():
+		result_label.text = "槽位数据异常！"
 		return
 	
 	if charges <= 0:
