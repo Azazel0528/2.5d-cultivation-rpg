@@ -1,0 +1,134 @@
+[gd_scene load_steps=9 format=3 uid="uid://cbasebuildproto01"]
+
+[ext_resource type="Script" path="res://prototypes/week4_base_build/script_base_build.gd" id="1_script"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
+size = Vector2(12, 12)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_tree"]
+top_radius = 0.3
+bottom_radius = 0.15
+height = 2.0
+
+[sub_resource type="TorusMesh" id="TorusMesh_aura"]
+inner_radius = 2.8
+outer_radius = 3.2
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_cell"]
+size = Vector2(1, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_building"]
+size = Vector3(0.9, 0.6, 0.9)
+
+[sub_resource type="ProceduralSkyMaterial" id="Sky_default"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_Ground"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_Tree"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_Aura"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_Hover"]
+
+[node name="BaseProto" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment/sky/material = SubResource("Sky_default")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 8, 0)
+shadow_enabled = true
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.766044, -0.642788, 0, 0.642788, 0.766044, 0, 10, 8)
+fov = 50.0
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("PlaneMesh_ground")
+surface_material_override/0 = SubResource("Mat_Ground")
+
+[node name="TreeCore" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0)
+mesh = SubResource("CylinderMesh_tree")
+surface_material_override/0 = SubResource("Mat_Tree")
+
+[node name="AuraRing" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+mesh = SubResource("TorusMesh_aura")
+surface_material_override/0 = SubResource("Mat_Aura")
+
+[node name="HoverHighlight" type="MeshInstance3D" parent="."]
+visible = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+mesh = SubResource("PlaneMesh_cell")
+surface_material_override/0 = SubResource("Mat_Hover")
+
+[node name="GridLines" type="Node3D" parent="."]
+
+[node name="Buildings3D" type="Node3D" parent="."]
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="TopPanel" type="Panel" parent="CanvasLayer"]
+anchors_preset = 0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 300.0
+offset_bottom = 200.0
+
+[node name="TitleLabel" type="Label" parent="CanvasLayer/TopPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 264.0
+offset_bottom = 40.0
+text = "基地建设 - 白盒测试"
+
+[node name="PaletteLabel" type="Label" parent="CanvasLayer/TopPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 48.0
+offset_right = 264.0
+offset_bottom = 68.0
+text = "选择建筑类型"
+
+[node name="BuildingPalette" type="HBoxContainer" parent="CanvasLayer/TopPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 72.0
+offset_right = 264.0
+offset_bottom = 112.0
+theme_override_constants/separation = 4
+
+[node name="Separator" type="HSeparator" parent="CanvasLayer/TopPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 120.0
+offset_right = 264.0
+offset_bottom = 124.0
+
+[node name="BonusLabel" type="Label" parent="CanvasLayer/TopPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 130.0
+offset_right = 264.0
+offset_bottom = 150.0
+text = "灵气加成：0%"
+
+[node name="ResultLabel" type="Label" parent="CanvasLayer/TopPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 155.0
+offset_right = 264.0
+offset_bottom = 180.0
+text = "建筑数：0"
+
+[node name="ResetButton" type="Button" parent="CanvasLayer/TopPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 188.0
+offset_right = 80.0
+offset_bottom = 220.0
+text = "🔄 重置"
