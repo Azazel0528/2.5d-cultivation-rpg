@@ -35,6 +35,7 @@ const MODIFIER_DATA: Array[Dictionary] = [
 ]
 
 var slots: Array[Dictionary] = []
+var queue_position: int = 0
 var charges: int = 0
 var spell_count: int = 0
 var history: Array[String] = []
@@ -248,7 +249,13 @@ func _on_fire_pressed() -> void:
 	var current_modifiers: Array[Dictionary] = []
 	var pending_modifiers: Array[Dictionary] = []
 	
-	for i in range(slots.size()):
+	var search_count: int = 0
+	var start_pos: int = queue_position
+	
+	while search_count < slots.size():
+		var i: int = (start_pos + search_count) % slots.size()
+		search_count += 1
+		
 		var slot: Dictionary = slots[i]
 		if slot.is_empty():
 			continue
@@ -266,7 +273,7 @@ func _on_fire_pressed() -> void:
 			break
 	
 	if first_element_idx < 0:
-		result_label.text = "请先放置法术核心！"
+		result_label.text = "队列中无法术核心！"
 		return
 	
 	charges -= 1
@@ -292,6 +299,8 @@ func _on_fire_pressed() -> void:
 	
 	history.append(spell_name)
 	_update_history_display()
+	
+	queue_position = (first_element_pos + 1) % slots.size()
 
 func _update_history_display() -> void:
 	var text: String = "历史：\n"
@@ -466,6 +475,7 @@ func clear_active_fx() -> void:
 
 func _on_reset_pressed() -> void:
 	clear_active_fx()
+	queue_position = 0
 	for i in range(slots.size()):
 		slots[i] = {}
 		_update_slot_display(i)
