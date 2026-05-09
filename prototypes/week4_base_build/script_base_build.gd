@@ -5,7 +5,8 @@ const GRID_SIZE: int = GRID_HALF * 2
 const CELL_SIZE: float = 1.0
 const AURA_RADIUS: float = 3.0
 const AURA_BONUS: float = 0.2
-const RAY_LENGTH: float = 50.0
+const CAMERA_OFFSET: Vector3 = Vector3(0, 8, 8)
+const PAN_SPEED: float = 8.0
 
 enum BuildingType { NONE, FURNACE, TABLE, STORAGE }
 
@@ -20,6 +21,7 @@ var building_meshes: Array[MeshInstance3D] = []
 var selected_tool: int = BuildingType.FURNACE
 var active_buttons: Array[Button] = []
 var building_count: int = 0
+var camera_center: Vector3 = Vector3.ZERO
 
 @onready var ground: MeshInstance3D = $Ground
 @onready var tree_core: MeshInstance3D = $TreeCore
@@ -276,10 +278,21 @@ func _selected_to_furnace() -> void:
 	_update_button_states(0)
 
 func _process(delta: float) -> void:
+	_handle_wasd(delta)
+	_update_camera()
 	_handle_mouse_hover()
-	
-	if Input.is_action_just_pressed("ui_accept"):
-		pass
+
+func _handle_wasd(delta: float) -> void:
+	var move: Vector3 = Vector3.ZERO
+	if Input.is_key_pressed(KEY_W): move += Vector3(0, 0, -1)
+	if Input.is_key_pressed(KEY_S): move += Vector3(0, 0, 1)
+	if Input.is_key_pressed(KEY_A): move += Vector3(-1, 0, 0)
+	if Input.is_key_pressed(KEY_D): move += Vector3(1, 0, 0)
+	if move.length() > 0:
+		camera_center += move.normalized() * PAN_SPEED * delta
+
+func _update_camera() -> void:
+	camera_3d.global_position = camera_center + CAMERA_OFFSET
 
 func _handle_mouse_hover() -> void:
 	var mouse_pos: Vector2 = get_viewport().get_mouse_position()
