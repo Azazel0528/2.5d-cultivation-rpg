@@ -253,8 +253,10 @@ func _on_fire_pressed() -> void:
 		result_label.text = "请先放置法术核心！"
 		return
 
-	var spells_to_release: Array[Dictionary] = []
+	var release_count: int = 0
 	var current_modifiers: Array[Dictionary] = []
+	var last_spell_name: String = ""
+	var total_hits: int = 0
 	
 	for i in range(slots.size()):
 		var slot: Dictionary = slots[i]
@@ -264,52 +266,43 @@ func _on_fire_pressed() -> void:
 		var slot_type: String = slot.get("type", "")
 		var slot_idx: int = slot.get("index", -1)
 		
-		if slot_type == "element":
-			spells_to_release.append({
-				"element_idx": slot_idx,
-				"modifiers": current_modifiers.duplicate()
-			})
-			current_modifiers.clear()
-		elif slot_type == "modifier":
+		if slot_type == "modifier":
 			if slot_idx >= 0 and slot_idx < MODIFIER_DATA.size():
 				current_modifiers.append(MODIFIER_DATA[slot_idx])
+		
+		elif slot_type == "element":
+			if charges <= 0:
+				break
+			
+			charges -= 1
+			release_count += 1
+			
+			var form_idx: int = 0
+			var eff_idx: int = 0
+			
+			for mod in current_modifiers:
+				if mod.has("form"):
+					form_idx = mod.form
+				if mod.has("instances"):
+					eff_idx = current_modifiers.find(mod)
+			
+			_spawn_spell(slot_idx, eff_idx, form_idx)
+			
+			var elem_name: String = ELEMENT_DATA[slot_idx].name if slot_idx >= 0 and slot_idx < ELEMENT_DATA.size() else "?"
+			var mod_count: int = current_modifiers.size()
+			last_spell_name = "%s (%d重)" % [elem_name, mod_count + 1]
+			total_hits += 5
+			
+			current_modifiers.clear()
 	
-	if spells_to_release.is_empty():
-		result_label.text = "未找到法术核心！"
-		return
-	
-	var release_count: int = min(charges, spells_to_release.size())
-	charges -= release_count
 	_update_charge_display()
-	
-	var last_spell_name: String = ""
-	var total_hits: int = 0
-	
-	for i in range(release_count):
-		var spell: Dictionary = spells_to_release[i]
-		var elem_idx: int = spell.element_idx
-		var modifiers: Array = spell.modifiers
-		
-		var form_idx: int = 0
-		var eff_idx: int = 0
-		
-		for mod in modifiers:
-			if mod.has("form"):
-				form_idx = mod.form
-			if mod.has("instances"):
-				eff_idx = modifiers.find(mod)
-		
-		_spawn_spell(elem_idx, eff_idx, form_idx)
-		
-		var elem_name: String = ELEMENT_DATA[elem_idx].name if elem_idx >= 0 and elem_idx < ELEMENT_DATA.size() else "?"
-		var mod_count: int = modifiers.size()
-		last_spell_name = "%s (%d重)" % [elem_name, mod_count + 1]
-		total_hits += 5
 	
 	last_spell_label.text = "上一法术：" + last_spell_name
 	result_label.text = "命中：%d 个敌人（%d发）" % [total_hits, release_count]
-	history.append(last_spell_name)
-	_update_history_display()
+	
+	if release_count > 0:
+		history.append(last_spell_name)
+		_update_history_display()
 
 func _update_history_display() -> void:
 	var text: String = "历史：\n"
