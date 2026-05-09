@@ -167,17 +167,13 @@ func _update_slot_display() -> void:
 	slot2_content.text = EFFECT_DATA[slot_effect].name if slot_effect >= 0 else "空"
 	slot3_content.text = FORM_DATA[slot_form].name if slot_form >= 0 else "空"
 	
-	if slot_element >= 0:
+	if slot_element >= 0 and slot_element < ELEMENT_DATA.size():
 		var color: Color = ELEMENT_DATA[slot_element].color
-		var style: StyleBoxFlat = slot1_content.get_theme_stylebox("normal")
-		if style:
-			style.bg_color = color.darkened(0.3)
+		slot1_content.add_theme_color_override("font_color", color)
 	
-	if slot_effect >= 0:
+	if slot_effect >= 0 and slot_effect < EFFECT_DATA.size():
 		var color: Color = Color(0.7, 0.7, 0.8)
-		var style: StyleBoxFlat = slot2_content.get_theme_stylebox("normal")
-		if style:
-			style.bg_color = color.darkened(0.3)
+		slot2_content.add_theme_color_override("font_color", color)
 
 func _get_control_at_mouse() -> Control:
 	var mouse_pos: Vector2 = get_viewport().get_mouse_position()
@@ -457,6 +453,9 @@ func _process(delta: float) -> void:
 	_update_camera_position()
 	_handle_drag_drop()
 	
+	if slot_effect < 0 or slot_effect >= EFFECT_DATA.size():
+		return
+	
 	if not projectile_targets.is_empty():
 		var done_targets: Array[int] = []
 		for i in range(projectile_targets.size()):
@@ -481,15 +480,16 @@ func _process(delta: float) -> void:
 		active_aoe_ring.scale = Vector3(new_scale, new_scale, new_scale)
 		active_aoe_ring.global_position = aoe_origin
 
-		var eff_idx: int = slot_effect
-		var hit_radius: float = new_scale * EFFECT_DATA[eff_idx].hit_radius / 1.5
-		var hit_count: int = 0
-		for child in enemy_container.get_children():
-			if child is MeshInstance3D:
-				var dist: float = child.global_position.distance_to(aoe_origin)
-				if dist <= hit_radius:
-					hit_count += 1
-		result_label.text = "扩散范围：%.1f | 覆盖：%d 个敌人" % [hit_radius, hit_count]
+		if slot_effect >= 0 and slot_effect < EFFECT_DATA.size():
+			var eff_idx: int = slot_effect
+			var hit_radius: float = new_scale * EFFECT_DATA[eff_idx].hit_radius / 1.5
+			var hit_count: int = 0
+			for child in enemy_container.get_children():
+				if child is MeshInstance3D:
+					var dist: float = child.global_position.distance_to(aoe_origin)
+					if dist <= hit_radius:
+						hit_count += 1
+			result_label.text = "扩散范围：%.1f | 覆盖：%d 个敌人" % [hit_radius, hit_count]
 
 		if new_scale >= AOE_MAX_RADIUS:
 			active_aoe_ring.queue_free()
