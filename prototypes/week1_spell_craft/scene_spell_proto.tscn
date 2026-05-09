@@ -70,192 +70,263 @@ surface_material_override/0 = SubResource("Mat_Enemy")
 
 [node name="CanvasLayer" type="CanvasLayer" parent="."]
 
-[node name="SpellPanel" type="Panel" parent="CanvasLayer"]
+[node name="LeftPanel" type="Panel" parent="CanvasLayer"]
 anchors_preset = 0
 offset_left = 20.0
 offset_top = 20.0
-offset_right = 300.0
-offset_bottom = 640.0
+offset_right = 280.0
+offset_bottom = 700.0
 
-[node name="TitleLabel" type="Label" parent="CanvasLayer/SpellPanel"]
+[node name="TitleLabel" type="Label" parent="CanvasLayer/LeftPanel"]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 12.0
-offset_right = 264.0
+offset_right = 244.0
 offset_bottom = 44.0
-text = "法术拼接 - 白盒测试"
+text = "法术拼接 - 拖拽模式"
 
-[node name="ElementLabel" type="Label" parent="CanvasLayer/SpellPanel"]
+[node name="CarrierTitle" type="Label" parent="CanvasLayer/LeftPanel"]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 52.0
-offset_right = 264.0
+offset_right = 244.0
 offset_bottom = 72.0
+text = "▼ 载体拖拽槽"
+
+[node name="CarrierSlot1" type="Panel" parent="CanvasLayer/LeftPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 80.0
+offset_right = 76.0
+offset_bottom = 140.0
+
+[node name="Slot1Label" type="Label" parent="CanvasLayer/LeftPanel/CarrierSlot1"]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 44.0
+offset_bottom = 26.0
 text = "① 五行"
 
-[node name="ElementSelect" type="OptionButton" parent="CanvasLayer/SpellPanel"]
+[node name="Slot1Content" type="Label" parent="CanvasLayer/LeftPanel/CarrierSlot1"]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 30.0
+offset_right = 44.0
+offset_bottom = 52.0
+text = "空"
+
+[node name="CarrierSlot2" type="Panel" parent="CanvasLayer/LeftPanel"]
+layout_mode = 0
+offset_left = 96.0
+offset_top = 80.0
+offset_right = 156.0
+offset_bottom = 140.0
+
+[node name="Slot2Label" type="Label" parent="CanvasLayer/LeftPanel/CarrierSlot2"]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 44.0
+offset_bottom = 26.0
+text = "② 妙法"
+
+[node name="Slot2Content" type="Label" parent="CanvasLayer/LeftPanel/CarrierSlot2"]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 30.0
+offset_right = 44.0
+offset_bottom = 52.0
+text = "空"
+
+[node name="CarrierSlot3" type="Panel" parent="CanvasLayer/LeftPanel"]
+layout_mode = 0
+offset_left = 176.0
+offset_top = 80.0
+offset_right = 244.0
+offset_bottom = 140.0
+
+[node name="Slot3Label" type="Label" parent="CanvasLayer/LeftPanel/CarrierSlot3"]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 52.0
+offset_bottom = 26.0
+text = "③ 形态"
+
+[node name="Slot3Content" type="Label" parent="CanvasLayer/LeftPanel/CarrierSlot3"]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 30.0
+offset_right = 52.0
+offset_bottom = 52.0
+text = "空"
+
+[node name="CarrierSelectLabel" type="Label" parent="CanvasLayer/LeftPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 150.0
+offset_right = 244.0
+offset_bottom = 170.0
+text = "选择载体："
+
+[node name="CarrierSelect" type="OptionButton" parent="CanvasLayer/LeftPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 174.0
+offset_right = 244.0
+offset_bottom = 206.0
+item_count = 3
+text = "符箓"
+popup/item_0/text = "符箓 (3次)"
+popup/item_0/id = 0
+popup/item_1/text = "法杖 (5次)"
+popup/item_1/id = 1
+popup/item_2/text = "飞剑 (2次)"
+popup/item_2/id = 2
+
+[node name="ChargeBarBg" type="ColorRect" parent="CanvasLayer/LeftPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 216.0
+offset_right = 244.0
+offset_bottom = 236.0
+color = Color(0.15, 0.15, 0.18, 1)
+
+[node name="ChargeBarFill" type="ColorRect" parent="CanvasLayer/LeftPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 216.0
+offset_right = 244.0
+offset_bottom = 236.0
+color = Color(0.2, 0.65, 0.95, 1)
+
+[node name="ChargeLabel" type="Label" parent="CanvasLayer/LeftPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 240.0
+offset_right = 244.0
+offset_bottom = 260.0
+text = "剩余：5 次"
+
+[node name="FireButton" type="Button" parent="CanvasLayer/LeftPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 270.0
+offset_right = 244.0
+offset_bottom = 310.0
+text = "🔥 发射法术"
+
+[node name="Separator" type="HSeparator" parent="CanvasLayer/LeftPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 320.0
+offset_right = 244.0
+offset_bottom = 324.0
+
+[node name="ComboLabel" type="Label" parent="CanvasLayer/LeftPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 332.0
+offset_right = 244.0
+offset_bottom = 360.0
+text = "已尝试：0 种组合"
+
+[node name="LastSpellLabel" type="Label" parent="CanvasLayer/LeftPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 368.0
+offset_right = 244.0
+offset_bottom = 412.0
+text = "上一法术：-"
+
+[node name="ResultLabel" type="Label" parent="CanvasLayer/LeftPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 420.0
+offset_right = 244.0
+offset_bottom = 468.0
+text = "命中：-"
+
+[node name="ResetButton" type="Button" parent="CanvasLayer/LeftPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 660.0
+offset_right = 244.0
+offset_bottom = 692.0
+text = "🔄 重置场景"
+
+[node name="RightPanel" type="Panel" parent="CanvasLayer"]
+anchors_preset = 1
+anchor_left = 1.0
+offset_left = -280.0
+offset_top = 20.0
+offset_right = -20.0
+offset_bottom = 700.0
+grow_horizontal = 0
+
+[node name="RepoTitle" type="Label" parent="CanvasLayer/RightPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 244.0
+offset_bottom = 44.0
+text = "法术仓库 - 拖拽到左侧槽位"
+
+[node name="ElementRepoLabel" type="Label" parent="CanvasLayer/RightPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 52.0
+offset_right = 244.0
+offset_bottom = 72.0
+text = "▼ 五行核心"
+
+[node name="ElementContainer" type="HBoxContainer" parent="CanvasLayer/RightPanel"]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 76.0
-offset_right = 264.0
-offset_bottom = 108.0
-item_count = 5
-text = "金"
-popup/item_0/text = "金"
-popup/item_0/id = 0
-popup/item_1/text = "木"
-popup/item_1/id = 1
-popup/item_2/text = "水"
-popup/item_2/id = 2
-popup/item_3/text = "火"
-popup/item_3/id = 3
-popup/item_4/text = "土"
-popup/item_4/id = 4
+offset_right = 244.0
+offset_bottom = 116.0
+theme_override_constants/separation = 8
 
-[node name="EffectLabel" type="Label" parent="CanvasLayer/SpellPanel"]
+[node name="EffectRepoLabel" type="Label" parent="CanvasLayer/RightPanel"]
 layout_mode = 0
 offset_left = 16.0
-offset_top = 120.0
-offset_right = 264.0
-offset_bottom = 140.0
-text = "② 妙法"
+offset_top = 130.0
+offset_right = 244.0
+offset_bottom = 150.0
+text = "▼ 妙法核心"
 
-[node name="EffectSelect" type="OptionButton" parent="CanvasLayer/SpellPanel"]
+[node name="EffectContainer" type="HBoxContainer" parent="CanvasLayer/RightPanel"]
 layout_mode = 0
 offset_left = 16.0
-offset_top = 144.0
-offset_right = 264.0
-offset_bottom = 176.0
-item_count = 5
-text = "强力"
-popup/item_0/text = "强力"
-popup/item_0/id = 0
-popup/item_1/text = "节能"
-popup/item_1/id = 1
-popup/item_2/text = "广泛"
-popup/item_2/id = 2
-popup/item_3/text = "三重"
-popup/item_3/id = 3
-popup/item_4/text = "双重"
-popup/item_4/id = 4
+offset_top = 154.0
+offset_right = 244.0
+offset_bottom = 194.0
+theme_override_constants/separation = 8
 
-[node name="FormLabel" type="Label" parent="CanvasLayer/SpellPanel"]
+[node name="FormRepoLabel" type="Label" parent="CanvasLayer/RightPanel"]
 layout_mode = 0
 offset_left = 16.0
-offset_top = 188.0
-offset_right = 264.0
-offset_bottom = 208.0
-text = "③ 形态"
+offset_top = 208.0
+offset_right = 244.0
+offset_bottom = 228.0
+text = "▼ 形态核心"
 
-[node name="FormSelect" type="OptionButton" parent="CanvasLayer/SpellPanel"]
+[node name="FormContainer" type="HBoxContainer" parent="CanvasLayer/RightPanel"]
 layout_mode = 0
 offset_left = 16.0
-offset_top = 212.0
-offset_right = 264.0
-offset_bottom = 244.0
-item_count = 5
-text = "长条"
-popup/item_0/text = "长条"
-popup/item_0/id = 0
-popup/item_1/text = "散发"
-popup/item_1/id = 1
-popup/item_2/text = "聚焦"
-popup/item_2/id = 2
-popup/item_3/text = "弹道"
-popup/item_3/id = 3
-popup/item_4/text = "广域扩散"
-popup/item_4/id = 4
+offset_top = 232.0
+offset_right = 244.0
+offset_bottom = 272.0
+theme_override_constants/separation = 8
 
-[node name="CarrierLabel" type="Label" parent="CanvasLayer/SpellPanel"]
+[node name="Instructions" type="Label" parent="CanvasLayer/RightPanel"]
 layout_mode = 0
 offset_left = 16.0
-offset_top = 256.0
-offset_right = 264.0
-offset_bottom = 276.0
-text = "④ 载体"
-
-[node name="CarrierSelect" type="OptionButton" parent="CanvasLayer/SpellPanel"]
-layout_mode = 0
-offset_left = 16.0
-offset_top = 280.0
-offset_right = 264.0
-offset_bottom = 312.0
-item_count = 3
-text = "符箓"
-popup/item_0/text = "符箓"
-popup/item_0/id = 0
-popup/item_1/text = "法杖"
-popup/item_1/id = 1
-popup/item_2/text = "飞剑"
-popup/item_2/id = 2
-
-[node name="ChargeBarBg" type="ColorRect" parent="CanvasLayer/SpellPanel"]
-layout_mode = 0
-offset_left = 16.0
-offset_top = 324.0
-offset_right = 264.0
-offset_bottom = 344.0
-color = Color(0.15, 0.15, 0.18, 1)
-
-[node name="ChargeBarFill" type="ColorRect" parent="CanvasLayer/SpellPanel"]
-layout_mode = 0
-offset_left = 16.0
-offset_top = 324.0
-offset_right = 264.0
-offset_bottom = 344.0
-color = Color(0.2, 0.65, 0.95, 1)
-
-[node name="ChargeLabel" type="Label" parent="CanvasLayer/SpellPanel"]
-layout_mode = 0
-offset_left = 16.0
-offset_top = 348.0
-offset_right = 264.0
-offset_bottom = 368.0
-text = "剩余：5 次"
-
-[node name="FireButton" type="Button" parent="CanvasLayer/SpellPanel"]
-layout_mode = 0
-offset_left = 16.0
-offset_top = 380.0
-offset_right = 264.0
-offset_bottom = 420.0
-text = "🔥 发射法术"
-
-[node name="Separator" type="HSeparator" parent="CanvasLayer/SpellPanel"]
-layout_mode = 0
-offset_left = 16.0
-offset_top = 432.0
-offset_right = 264.0
-offset_bottom = 436.0
-
-[node name="ComboLabel" type="Label" parent="CanvasLayer/SpellPanel"]
-layout_mode = 0
-offset_left = 16.0
-offset_top = 444.0
-offset_right = 264.0
-offset_bottom = 472.0
-text = "已尝试：0 种组合"
-
-[node name="LastSpellLabel" type="Label" parent="CanvasLayer/SpellPanel"]
-layout_mode = 0
-offset_left = 16.0
-offset_top = 480.0
-offset_right = 264.0
-offset_bottom = 520.0
-text = "上一法术：-"
-
-[node name="ResultLabel" type="Label" parent="CanvasLayer/SpellPanel"]
-layout_mode = 0
-offset_left = 16.0
-offset_top = 528.0
-offset_right = 264.0
-offset_bottom = 576.0
-text = "命中：-"
-
-[node name="ResetButton" type="Button" parent="CanvasLayer/SpellPanel"]
-layout_mode = 0
-offset_left = 16.0
-offset_top = 592.0
-offset_right = 264.0
-offset_bottom = 624.0
-text = "🔄 重置场景"
+offset_top = 650.0
+offset_right = 244.0
+offset_bottom = 690.0
+text = "提示：拖拽核心到左侧槽位
+消耗品：载体用完需重置"
+horizontal_alignment = 1

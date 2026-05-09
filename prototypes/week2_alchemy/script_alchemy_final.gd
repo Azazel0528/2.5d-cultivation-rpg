@@ -6,7 +6,8 @@ const FIRE_MAX: float = 100.0
 const FIRE_DEFAULT: float = 50.0
 const FIRE_STEP: float = 5.0
 const FIRE_SPEED_MULTIPLIER: float = 0.3
-const DILUTE_SPEED: float = 120.0
+const DILUTE_SPEED: float = 40.0
+const CLICK_DILUTE_AMOUNT: float = 10.0
 const ROUTE_SAMPLES: int = 64
 const ORIGIN_POS: Vector2 = Vector2(450.0, 400.0)
 
@@ -114,23 +115,34 @@ func update_route_world(herb_idx: int) -> void:
 	var pts: PackedVector2Array = compute_route_world(herb_idx)
 	herb_routes_world[herb_idx] = pts
 
-func show_route_line(herb_idx: int) -> void:
-	for i in range(route_lines.size()):
-		if is_instance_valid(route_lines[i]):
-			route_lines[i].visible = false
-	if herb_idx < 0 or herb_idx >= route_lines.size():
+func update_route_visual(idx: int) -> void:
+	if idx < 0 or idx >= route_lines.size():
 		return
-	var line: Line2D = route_lines[herb_idx]
-	var route: Array = herb_routes_world[herb_idx]
-	line.points = route
-	line.visible = true
+	var line: Line2D = route_lines[idx]
+	if not line or not is_instance_valid(line):
+		return
 
-func update_route_visual(herb_idx: int) -> void:
-	if herb_idx < 0 or herb_idx >= route_lines.size():
+	var world_route: PackedVector2Array = herb_routes_world[idx]
+	if world_route.is_empty():
+		line.clear_points()
+		line.visible = false
 		return
-	var line: Line2D = route_lines[herb_idx]
-	var route: Array = herb_routes_world[herb_idx]
-	line.points = route
+
+	var progress: float = herb_progress[idx]
+	var point_count: int = world_route.size()
+	var start_idx: int = int(progress * float(point_count - 1))
+	start_idx = clamp(start_idx, 0, point_count - 1)
+
+	var visible_route: PackedVector2Array = PackedVector2Array()
+	for i in range(start_idx, point_count):
+		visible_route.append(world_route[i])
+
+	line.clear_points()
+	if not visible_route.is_empty():
+		line.add_point(visible_route[0])
+		for i in range(1, visible_route.size()):
+			line.add_point(visible_route[i])
+	line.visible = true
 
 func _gather_markers() -> void:
 	marker_positions.clear()
@@ -188,7 +200,7 @@ func _on_add_herb(idx: int) -> void:
 	current_herb_idx = idx
 	
 	update_route_world(idx)
-	show_route_line(idx)
+	update_route_visual(idx)
 	_update_herb_icon_color(idx)
 	_update_herb_position()
 	_update_ui_state()
@@ -314,41 +326,45 @@ func _on_dilute_start() -> void:
 		return
 	if add_order.is_empty():
 		return
+	_apply_dilute_shift(CLICK_DILUTE_AMOUNT)
 	is_diluting = true
 
 func _on_dilute_stop() -> void:
 	is_diluting = false
+
+func _apply_dilute_shift(amount: float) -> void:
+	var latest_idx: int = add_order.back()
+	var latest_route: Array = herb_routes_world[latest_idx]
+	if latest_route.is_empty():
+		return
+	
+	var herb_pos: Vector2 = _get_herb_current_position()
+	var to_origin: Vector2 = ORIGIN_POS - herb_pos
+	if to_origin.length() < 1.0:
+		return
+	
+	var direction: Vector2 = to_origin.normalized()
+	var shift: Vector2 = direction * min(amount, to_origin.length())
+	
+	for idx in add_order:
+		var route: PackedVector2Array = herb_routes_world[idx]
+		if route.is_empty():
+			continue
+		for j in range(route.size()):
+			route[j] += shift
+		herb_routes_world[idx] = route
+	
+	for idx in add_order:
+		update_route_visual(idx)
+	
+	_update_herb_position()
 
 func process_dilute(delta: float) -> void:
 	if not is_diluting:
 		return
 	if add_order.is_empty():
 		return
-	
-	var latest_idx: int = add_order.back()
-	var latest_route: Array = herb_routes_world[latest_idx]
-	if latest_route.is_empty():
-		return
-	
-	var route_end: Vector2 = latest_route[latest_route.size() - 1]
-	var to_origin: Vector2 = ORIGIN_POS - route_end
-	
-	var direction: Vector2
-	if to_origin.length() < 1.0:
-		return
-	direction = to_origin.normalized()
-	
-	var shift: Vector2 = direction * DILUTE_SPEED * delta
-	
-	for idx in add_order:
-		var route: Array = herb_routes_world[idx]
-		for j in range(route.size()):
-			route[j] += shift
-	
-	for idx in add_order:
-		update_route_visual(idx)
-	
-	_update_herb_position()
+	_apply_dilute_shift(DILUTE_SPEED * delta)
 
 func _on_form_pill_pressed() -> void:
 	if is_completed:
@@ -415,6 +431,9 @@ func _process(delta: float) -> void:
 	if is_completed:
 		return
 	
+	if not add_order.is_empty():
+		is_diluting = $ControlPanel/BtnDilute.button_pressed
+	
 	process_dilute(delta)
 	
 	if current_herb_idx < 0 or current_herb_idx >= HERB_COUNT:
@@ -424,8 +443,10 @@ func _process(delta: float) -> void:
 		_process_camera(delta)
 		return
 	var speed: float = (fire_intensity / FIRE_MAX) * FIRE_SPEED_MULTIPLIER * delta
-	herb_progress[current_herb_idx] = min(1.0, max(0.0, herb_progress[current_herb_idx] + speed))
+	if not is_diluting:
+		herb_progress[current_herb_idx] = min(1.0, max(0.0, herb_progress[current_herb_idx] + speed))
 	_update_herb_position()
+	update_route_visual(current_herb_idx)
 	_update_camera_target()
 	_process_camera(delta)
 
