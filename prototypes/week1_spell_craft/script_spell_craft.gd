@@ -292,10 +292,6 @@ func _on_fire_pressed() -> void:
 	
 	history.append(spell_name)
 	_update_history_display()
-	
-	for i in range(first_element_pos + 1):
-		slots[i] = {}
-		_update_slot_display(i)
 
 func _update_history_display() -> void:
 	var text: String = "历史：\n"
