@@ -147,15 +147,23 @@ func _show_drop_indicators() -> void:
 	pass
 
 func _init_carrier() -> void:
-	charges = CARRIER_MAX_CHARGES[carrier_select.selected]
+	var idx: int = carrier_select.selected
+	if idx < 0:
+		idx = 0
+	charges = CARRIER_MAX_CHARGES[idx]
 	_update_charge_display()
 
 func _on_carrier_changed(idx: int) -> void:
+	if idx < 0:
+		idx = 0
 	charges = CARRIER_MAX_CHARGES[idx]
 	_update_charge_display()
 
 func _update_charge_display() -> void:
-	var max_c: int = CARRIER_MAX_CHARGES[carrier_select.selected]
+	var idx: int = carrier_select.selected
+	if idx < 0:
+		idx = 0
+	var max_c: int = CARRIER_MAX_CHARGES[idx]
 	charge_label.text = "剩余：%d / %d 次" % [charges, max_c]
 	if charge_bar_bg:
 		var max_width: float = charge_bar_bg.offset_right - charge_bar_bg.offset_left
