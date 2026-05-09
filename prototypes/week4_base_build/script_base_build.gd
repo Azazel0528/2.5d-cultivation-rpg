@@ -283,13 +283,18 @@ func _process(delta: float) -> void:
 	_handle_mouse_hover()
 
 func _handle_wasd(delta: float) -> void:
-	var move: Vector3 = Vector3.ZERO
-	if Input.is_key_pressed(KEY_W): move += Vector3(0, 0, -1)
-	if Input.is_key_pressed(KEY_S): move += Vector3(0, 0, 1)
-	if Input.is_key_pressed(KEY_A): move += Vector3(-1, 0, 0)
-	if Input.is_key_pressed(KEY_D): move += Vector3(1, 0, 0)
+	var move: Vector2 = Vector2.ZERO
+	if Input.is_key_pressed(KEY_W): move.y -= 1
+	if Input.is_key_pressed(KEY_S): move.y += 1
+	if Input.is_key_pressed(KEY_A): move.x -= 1
+	if Input.is_key_pressed(KEY_D): move.x += 1
 	if move.length() > 0:
-		camera_center += move.normalized() * PAN_SPEED * delta
+		move = move.normalized()
+		var basis: Basis = camera_3d.global_transform.basis
+		var world_right: Vector3 = Vector3(basis.x.x, 0.0, basis.x.z).normalized()
+		var world_forward: Vector3 = Vector3(-basis.z.x, 0.0, -basis.z.z).normalized()
+		var world_move: Vector3 = world_right * move.x + world_forward * move.y
+		camera_center += world_move * PAN_SPEED * delta
 
 func _update_camera() -> void:
 	camera_3d.global_position = camera_center + CAMERA_OFFSET
