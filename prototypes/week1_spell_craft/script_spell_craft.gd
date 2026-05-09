@@ -22,11 +22,11 @@ const ELEMENT_DATA: Array[Dictionary] = [
 ]
 
 const MODIFIER_DATA: Array[Dictionary] = [
-	{"name": "强力", "instances": 1, "size_mult": 1.8, "hit_radius": 3.0},
-	{"name": "节能", "instances": 1, "size_mult": 0.7, "hit_radius": 0.8},
-	{"name": "广泛", "instances": 1, "size_mult": 1.5, "hit_radius": 4.0},
-	{"name": "三重", "instances": 3, "size_mult": 0.6, "hit_radius": 1.2},
-	{"name": "双重", "instances": 2, "size_mult": 1.3, "hit_radius": 2.2},
+	{"name": "强力", "instances": 0, "size_mult": 1.8, "hit_radius": 3.0},
+	{"name": "节能", "instances": 0, "size_mult": 0.7, "hit_radius": 0.8},
+	{"name": "广泛", "instances": 0, "size_mult": 1.5, "hit_radius": 4.0},
+	{"name": "三重", "instances": 2, "size_mult": 0.6, "hit_radius": 1.2},
+	{"name": "双重", "instances": 1, "size_mult": 1.3, "hit_radius": 2.2},
 	{"name": "长条", "form": 0},
 	{"name": "散发", "form": 1},
 	{"name": "聚焦", "form": 2},
@@ -304,7 +304,7 @@ func _on_fire_pressed() -> void:
 	
 	var spell_name: String
 	if instance_count > 0:
-		spell_name = "%s (%d重)" % [elem_name, instance_count + 1]
+		spell_name = "%s(%d)" % [elem_name, instance_count + 1]
 	else:
 		if prefix_mods.is_empty():
 			spell_name = elem_name
