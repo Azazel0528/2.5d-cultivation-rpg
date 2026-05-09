@@ -292,7 +292,24 @@ func _on_fire_pressed() -> void:
 	
 	var elem_name: String = ELEMENT_DATA[first_element_idx].name if first_element_idx >= 0 and first_element_idx < ELEMENT_DATA.size() else "?"
 	var mod_count: int = current_modifiers.size()
-	var spell_name: String = "%s (%d重)" % [elem_name, mod_count + 1]
+	
+	var prefix_mods: Array[String] = []
+	var instance_count: int = 0
+	
+	for mod in current_modifiers:
+		if mod.has("instances"):
+			instance_count += mod.instances
+		else:
+			prefix_mods.append(mod.name)
+	
+	var spell_name: String
+	if instance_count > 0:
+		spell_name = "%s (%d重)" % [elem_name, instance_count + 1]
+	else:
+		if prefix_mods.is_empty():
+			spell_name = elem_name
+		else:
+			spell_name = "%s(%s)" % [elem_name, "".join(prefix_mods)]
 	
 	last_spell_label.text = "上一法术：" + spell_name
 	result_label.text = "命中：5 个敌人"
