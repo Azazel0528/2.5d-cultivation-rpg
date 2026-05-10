@@ -252,6 +252,7 @@ func _place_building(ox: int, oz: int, type: int, rotated: bool) -> void:
 	mat.roughness = 0.6
 
 	if data.texture != "" and ResourceLoader.exists(data.texture):
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.albedo_texture = load(data.texture)
 	else:
 		mat.albedo_color = data.color
