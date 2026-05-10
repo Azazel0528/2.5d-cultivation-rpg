@@ -12,7 +12,7 @@ enum BuildingType { NONE, FURNACE, TABLE, STORAGE }
 
 const BUILDING_DATA: Array[Dictionary] = [
 	{"name": "丹炉", "color": Color(0.95, 0.3, 0.2), "bonus": 0.3, "size": Vector2i(1, 1), "texture": ""},
-	{"name": "炼器台", "color": Color(0.2, 0.4, 0.95), "bonus": 0.2, "size": Vector2i(1, 3), "texture": "res://assets/test/zhanweifusucai.png"},
+	{"name": "炼器台", "color": Color(0.2, 0.4, 0.95), "bonus": 0.2, "size": Vector2i(1, 1), "texture": "res://assets/test/zhanweifusucai.png"},
 	{"name": "仓库", "color": Color(0.5, 0.35, 0.15), "bonus": 0.1, "size": Vector2i(2, 2), "texture": ""}
 ]
 
