@@ -35,6 +35,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("SphereMesh_player")
 surface_material_override/0 = SubResource("Mat_Player")
 
+[node name="Enemies" type="Node3D" parent="."]
+
 [node name="CanvasLayer" type="CanvasLayer" parent="."]
 
 [node name="TopPanel" type="Panel" parent="CanvasLayer"]
