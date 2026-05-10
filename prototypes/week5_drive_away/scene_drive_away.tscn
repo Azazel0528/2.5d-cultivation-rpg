@@ -30,8 +30,6 @@ fov = 50.0
 mesh = SubResource("PlaneMesh_ground")
 surface_material_override/0 = SubResource("Mat_Ground")
 
-[node name="GridColors" type="Node3D" parent="."]
-
 [node name="Player" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("SphereMesh_player")
@@ -51,7 +49,7 @@ offset_left = 16.0
 offset_top = 12.0
 offset_right = 284.0
 offset_bottom = 40.0
-text = "驱煞模式 - 白盒测试"
+text = "驱煞模式 - 纹理绘制"
 
 [node name="CoverageLabel" type="Label" parent="CanvasLayer/TopPanel"]
 layout_mode = 0
