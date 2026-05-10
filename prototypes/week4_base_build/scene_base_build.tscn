@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://dtphf41xa13ji" path="res://prototypes/week4_base_build/script_base_build.gd" id="1_script"]
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
-size = Vector2(12, 12)
+size = Vector2(36, 36)
 
 [sub_resource type="StandardMaterial3D" id="Mat_Ground"]
 
@@ -36,7 +36,7 @@ mesh = SubResource("PlaneMesh_ground")
 surface_material_override/0 = SubResource("Mat_Ground")
 
 [node name="TreeCore" type="MeshInstance3D" parent="." unique_id=1758939086]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1, -4.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1, -14.5)
 mesh = SubResource("CylinderMesh_tree")
 surface_material_override/0 = SubResource("Mat_Tree")
 

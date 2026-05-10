@@ -1,9 +1,9 @@
 extends Node3D
 
-const GRID_HALF: int = 5
+const GRID_HALF: int = 15
 const GRID_SIZE: int = GRID_HALF * 2
 const CELL_SIZE: float = 1.0
-const DIAMOND_RADIUS: int = 5
+const DIAMOND_RADIUS: int = 15
 const CAMERA_OFFSET: Vector3 = Vector3(0, 8, 8)
 const PAN_SPEED: float = 8.0
 
