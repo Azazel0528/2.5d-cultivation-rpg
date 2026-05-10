@@ -179,7 +179,8 @@ func _update_cell_mesh(x: int, z: int) -> void:
 	plane.material = purified_mat
 
 func _update_camera() -> void:
-	camera_3d.global_position = Vector3(player_pos.x, CAMERA_OFFSET.y, player_pos.y) + Vector3(CAMERA_OFFSET.x, 0, CAMERA_OFFSET.z)
+	camera_3d.global_position = Vector3(player_pos.x, 0, player_pos.y) + CAMERA_OFFSET
+	camera_3d.look_at(Vector3(player_pos.x, 0, player_pos.y), Vector3.UP)
 
 func _update_display() -> void:
 	var total: int = GRID_SIZE * GRID_SIZE
