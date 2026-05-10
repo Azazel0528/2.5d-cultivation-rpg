@@ -1,0 +1,86 @@
+[gd_scene format=3 uid="uid://driveaway001"]
+
+[ext_resource type="Script" path="res://prototypes/week5_drive_away/script_drive_away.gd" id="1_script"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
+size = Vector2(30, 30)
+
+[sub_resource type="StandardMaterial3D" id="Mat_Ground"]
+
+[sub_resource type="SphereMesh" id="SphereMesh_player"]
+radius = 0.3
+height = 0.6
+
+[sub_resource type="StandardMaterial3D" id="Mat_Player"]
+
+[node name="DriveAwayProto" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 10, 0)
+shadow_enabled = true
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(0.707107, -0.408248, 0.57735, 0, 0.816497, 0.57735, -0.707107, -0.408248, 0.57735, 0, 12, 12)
+fov = 50.0
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+mesh = SubResource("PlaneMesh_ground")
+surface_material_override/0 = SubResource("Mat_Ground")
+
+[node name="GridColors" type="Node3D" parent="."]
+
+[node name="Player" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+mesh = SubResource("SphereMesh_player")
+surface_material_override/0 = SubResource("Mat_Player")
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="TopPanel" type="Panel" parent="CanvasLayer"]
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 320.0
+offset_bottom = 160.0
+
+[node name="TitleLabel" type="Label" parent="CanvasLayer/TopPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 284.0
+offset_bottom = 40.0
+text = "驱煞模式 - 白盒测试"
+
+[node name="CoverageLabel" type="Label" parent="CanvasLayer/TopPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 50.0
+offset_right = 284.0
+offset_bottom = 75.0
+text = "净化率：0%"
+
+[node name="ShaLabel" type="Label" parent="CanvasLayer/TopPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 80.0
+offset_right = 284.0
+offset_bottom = 105.0
+text = "煞气：100%"
+
+[node name="HintLabel" type="Label" parent="CanvasLayer/TopPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 115.0
+offset_right = 284.0
+offset_bottom = 140.0
+text = "WASD移动 | 按住鼠标左键喷射净化"
+
+[node name="ResetButton" type="Button" parent="CanvasLayer/TopPanel"]
+layout_mode = 0
+offset_left = 230.0
+offset_top = 12.0
+offset_right = 290.0
+offset_bottom = 44.0
+text = "重置"
