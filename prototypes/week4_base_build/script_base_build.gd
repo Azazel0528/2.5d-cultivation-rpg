@@ -3,17 +3,16 @@ extends Node3D
 const GRID_HALF: int = 5
 const GRID_SIZE: int = GRID_HALF * 2
 const CELL_SIZE: float = 1.0
-const AURA_RADIUS: float = 3.0
-const AURA_BONUS: float = 0.2
+const DIAMOND_RADIUS: int = 5
 const CAMERA_OFFSET: Vector3 = Vector3(0, 8, 8)
 const PAN_SPEED: float = 8.0
 
 enum BuildingType { NONE, FURNACE, TABLE, STORAGE }
 
 const BUILDING_DATA: Array[Dictionary] = [
-	{"name": "丹炉", "color": Color(0.95, 0.3, 0.2), "bonus": 0.3, "size": Vector2i(1, 1), "texture": ""},
-	{"name": "炼器台", "color": Color(0.2, 0.4, 0.95), "bonus": 0.2, "size": Vector2i(1, 1), "texture": "res://assets/test/zhanweifusucai.png"},
-	{"name": "仓库", "color": Color(0.5, 0.35, 0.15), "bonus": 0.1, "size": Vector2i(2, 2), "texture": ""}
+	{"name": "丹炉", "color": Color(0.95, 0.3, 0.2), "size": Vector2i(1, 1), "texture": ""},
+	{"name": "炼器台", "color": Color(0.2, 0.4, 0.95), "size": Vector2i(1, 1), "texture": "res://assets/test/zhanweifusucai.png"},
+	{"name": "仓库", "color": Color(0.5, 0.35, 0.15), "size": Vector2i(2, 2), "texture": ""}
 ]
 
 var grid: Array[Array] = []
@@ -24,7 +23,6 @@ var active_buttons: Array[Button] = []
 
 @onready var ground: MeshInstance3D = $Ground
 @onready var tree_core: MeshInstance3D = $TreeCore
-@onready var aura_ring: MeshInstance3D = $AuraRing
 @onready var hover_highlight: MeshInstance3D = $HoverHighlight
 @onready var grid_lines: Node3D = $GridLines
 @onready var buildings_3d: Node3D = $Buildings3D
@@ -39,8 +37,8 @@ func _ready() -> void:
 	_setup_materials()
 	_init_grid()
 	_build_palette()
-	_build_grid_lines()
-	_update_bonus_display()
+	_build_diamond_grid_lines()
+	_update_display()
 	_update_rotation_label()
 	$CanvasLayer/TopPanel/ResetButton.pressed.connect(_on_reset_pressed)
 
@@ -57,15 +55,6 @@ func _setup_materials() -> void:
 	tree_mat.roughness = 0.6
 	tree_core.material_override = tree_mat
 
-	var aura_mat: StandardMaterial3D = StandardMaterial3D.new()
-	aura_mat.albedo_color = Color(0.1, 0.8, 0.3, 0.35)
-	aura_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	aura_mat.metallic = 0.0
-	aura_mat.roughness = 0.5
-	aura_mat.emission_enabled = true
-	aura_mat.emission = Color(0.1, 0.8, 0.3) * 0.3
-	aura_ring.material_override = aura_mat
-
 	var hover_mat: StandardMaterial3D = StandardMaterial3D.new()
 	hover_mat.albedo_color = Color(1.0, 0.9, 0.2, 0.4)
 	hover_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -80,6 +69,11 @@ func _init_grid() -> void:
 		for z in range(GRID_SIZE):
 			row.append(-1)
 		grid.append(row)
+
+func _is_in_diamond(gx: int, gz: int) -> bool:
+	var cx: int = GRID_HALF
+	var cz: int = GRID_HALF
+	return absi(gx - cx) + absi(gz - cz) < DIAMOND_RADIUS
 
 func _build_palette() -> void:
 	active_buttons.clear()
@@ -133,29 +127,24 @@ func _update_button_states(active_idx: int) -> void:
 			style.bg_color = style.border_color.darkened(0.3)
 		btn.add_theme_stylebox_override("normal", style)
 
-func _build_grid_lines() -> void:
+func _build_diamond_grid_lines() -> void:
 	var line_mat: StandardMaterial3D = StandardMaterial3D.new()
 	line_mat.albedo_color = Color(0.5, 0.5, 0.6)
 	line_mat.metallic = 0.0
 	line_mat.roughness = 0.5
 
-	for x in range(-GRID_HALF, GRID_HALF + 1):
-		var line_x: MeshInstance3D = MeshInstance3D.new()
-		var box_x: BoxMesh = BoxMesh.new()
-		box_x.size = Vector3(0.05, 0.01, GRID_SIZE * CELL_SIZE)
-		box_x.material = line_mat
-		line_x.mesh = box_x
-		line_x.position = Vector3(x * CELL_SIZE, 0.01, 0)
-		grid_lines.add_child(line_x)
-
-	for z in range(-GRID_HALF, GRID_HALF + 1):
-		var line_z: MeshInstance3D = MeshInstance3D.new()
-		var box_z: BoxMesh = BoxMesh.new()
-		box_z.size = Vector3(GRID_SIZE * CELL_SIZE, 0.01, 0.05)
-		box_z.material = line_mat
-		line_z.mesh = box_z
-		line_z.position = Vector3(0, 0.01, z * CELL_SIZE)
-		grid_lines.add_child(line_z)
+	for x in range(GRID_SIZE):
+		for z in range(GRID_SIZE):
+			if not _is_in_diamond(x, z):
+				continue
+			var world_pos: Vector3 = _grid_to_world(x, z)
+			var cell: MeshInstance3D = MeshInstance3D.new()
+			var box: BoxMesh = BoxMesh.new()
+			box.size = Vector3(CELL_SIZE * 0.98, 0.02, CELL_SIZE * 0.98)
+			box.material = line_mat
+			cell.mesh = box
+			cell.position = Vector3(world_pos.x, 0.01, world_pos.z)
+			grid_lines.add_child(cell)
 
 func _get_footprint(ox: int, oz: int, size: Vector2i, rotated: bool) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
@@ -185,17 +174,13 @@ func _can_place_at(ox: int, oz: int, size: Vector2i, rotated: bool) -> bool:
 	for cell in footprint:
 		if cell.x < 0 or cell.x >= GRID_SIZE or cell.y < 0 or cell.y >= GRID_SIZE:
 			return false
+		if not _is_in_diamond(cell.x, cell.y):
+			return false
 		if grid[cell.x][cell.y] != -1:
 			return false
-		if cell.x == GRID_HALF and cell.y == GRID_HALF:
+		if cell.x == GRID_HALF and cell.y == 0:
 			return false
 	return true
-
-func _is_in_aura(gx: int, gz: int) -> bool:
-	var center_x: float = GRID_HALF - 0.5
-	var center_z: float = GRID_HALF - 0.5
-	var dist: float = Vector2(gx - center_x, gz - center_z).length() * CELL_SIZE
-	return dist <= AURA_RADIUS
 
 func _on_ground_click(event: InputEventMouseButton) -> void:
 	if event.button_index != MOUSE_BUTTON_LEFT or not event.pressed:
@@ -275,7 +260,7 @@ func _place_building(ox: int, oz: int, type: int, flip_x: bool) -> void:
 		"mesh": quad
 	})
 
-	_update_bonus_display()
+	_update_display()
 	result_label.text = "已放置：%s" % data.name
 
 func _remove_building_at(gx: int, gz: int) -> void:
@@ -295,31 +280,16 @@ func _remove_building_at(gx: int, gz: int) -> void:
 	inst.mesh.queue_free()
 	building_instances[instance_id] = null
 
-	_update_bonus_display()
+	_update_display()
 	result_label.text = "已拆除"
 
-func _update_bonus_display() -> void:
-	var bonus_count: int = 0
-	var total_bonus: float = 0.0
+func _update_display() -> void:
 	var total: int = 0
-
 	for inst in building_instances:
-		if inst == null:
-			continue
-		total += 1
-		var data: Dictionary = BUILDING_DATA[inst.type - 1]
-		var footprint: Array[Vector2i] = _get_footprint(inst.origin_x, inst.origin_z, data.size, false)
-		var in_aura: bool = false
-		for cell in footprint:
-			if _is_in_aura(cell.x, cell.y):
-				in_aura = true
-				break
-		if in_aura:
-			bonus_count += 1
-			total_bonus += data.bonus
-
-	bonus_label.text = "灵气加成：%d 建筑 × 20%% = %.0f%% 效率" % [bonus_count, total_bonus * 100]
-	result_label.text = "建筑数：%d（灵气内 %d）" % [total, bonus_count]
+		if inst != null:
+			total += 1
+	bonus_label.text = "建筑数：%d" % total
+	result_label.text = ""
 
 func _on_reset_pressed() -> void:
 	for child in buildings_3d.get_children():
@@ -327,7 +297,7 @@ func _on_reset_pressed() -> void:
 	building_instances.clear()
 	_init_grid()
 	_selected_to_furnace()
-	_update_bonus_display()
+	_update_display()
 
 func _selected_to_furnace() -> void:
 	selected_tool = BuildingType.FURNACE

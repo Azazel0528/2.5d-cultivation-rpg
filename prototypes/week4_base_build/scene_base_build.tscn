@@ -13,12 +13,6 @@ bottom_radius = 0.15
 
 [sub_resource type="StandardMaterial3D" id="Mat_Tree"]
 
-[sub_resource type="TorusMesh" id="TorusMesh_aura"]
-inner_radius = 2.8
-outer_radius = 3.2
-
-[sub_resource type="StandardMaterial3D" id="Mat_Aura"]
-
 [sub_resource type="BoxMesh" id="BoxMesh_hover"]
 size = Vector3(0.9, 0.05, 0.9)
 
@@ -42,14 +36,9 @@ mesh = SubResource("PlaneMesh_ground")
 surface_material_override/0 = SubResource("Mat_Ground")
 
 [node name="TreeCore" type="MeshInstance3D" parent="." unique_id=1758939086]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1, -4.5)
 mesh = SubResource("CylinderMesh_tree")
 surface_material_override/0 = SubResource("Mat_Tree")
-
-[node name="AuraRing" type="MeshInstance3D" parent="." unique_id=75704430]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
-mesh = SubResource("TorusMesh_aura")
-surface_material_override/0 = SubResource("Mat_Aura")
 
 [node name="HoverHighlight" type="MeshInstance3D" parent="." unique_id=1149519588]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
@@ -75,7 +64,7 @@ offset_left = 16.0
 offset_top = 12.0
 offset_right = 264.0
 offset_bottom = 40.0
-text = "基地建设 - 白盒测试"
+text = "基地建设 - 菱形网格"
 
 [node name="PaletteLabel" type="Label" parent="CanvasLayer/TopPanel" unique_id=513542757]
 layout_mode = 0
@@ -106,7 +95,7 @@ offset_left = 16.0
 offset_top = 130.0
 offset_right = 264.0
 offset_bottom = 150.0
-text = "灵气加成：0%"
+text = "建筑数：0"
 
 [node name="ResultLabel" type="Label" parent="CanvasLayer/TopPanel" unique_id=383961835]
 layout_mode = 0
@@ -114,7 +103,7 @@ offset_left = 16.0
 offset_top = 155.0
 offset_right = 264.0
 offset_bottom = 175.0
-text = "建筑数：0"
+text = ""
 
 [node name="RotationLabel" type="Label" parent="CanvasLayer/TopPanel" unique_id=4294967297]
 layout_mode = 0
@@ -130,4 +119,4 @@ offset_left = 16.0
 offset_top = 205.0
 offset_right = 80.0
 offset_bottom = 237.0
-text = "🔄 重置"
+text = "重置"
