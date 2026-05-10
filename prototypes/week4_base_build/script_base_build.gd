@@ -19,7 +19,7 @@ const BUILDING_DATA: Array[Dictionary] = [
 var grid: Array[Array] = []
 var building_instances: Array = []
 var selected_tool: int = BuildingType.FURNACE
-var selected_rotated: bool = false
+var selected_flip_x: bool = false
 var active_buttons: Array[Button] = []
 
 @onready var ground: MeshInstance3D = $Ground
@@ -119,7 +119,7 @@ func _on_palette_selected(type_idx: int) -> void:
 		selected_tool = type_idx + 1
 	else:
 		selected_tool = -1
-	selected_rotated = false
+	selected_flip_x = false
 	_update_button_states(type_idx)
 	_update_rotation_label()
 
@@ -219,28 +219,28 @@ func _place_at_screen(screen_pos: Vector2) -> void:
 	if selected_tool == -1:
 		_remove_building_at(grid_pos.x, grid_pos.y)
 	elif selected_tool >= 1:
-		_place_building(grid_pos.x, grid_pos.y, selected_tool, selected_rotated)
+		_place_building(grid_pos.x, grid_pos.y, selected_tool, selected_flip_x)
 
 func _world_to_grid(pos: Vector3) -> Vector2i:
 	var gx: int = floori(pos.x / CELL_SIZE + GRID_HALF)
 	var gz: int = floori(pos.z / CELL_SIZE + GRID_HALF)
 	return Vector2i(clampi(gx, 0, GRID_SIZE - 1), clampi(gz, 0, GRID_SIZE - 1))
 
-func _place_building(ox: int, oz: int, type: int, rotated: bool) -> void:
+func _place_building(ox: int, oz: int, type: int, flip_x: bool) -> void:
 	var data: Dictionary = BUILDING_DATA[type - 1]
 	var size: Vector2i = data.size
 
-	if not _can_place_at(ox, oz, size, rotated):
+	if not _can_place_at(ox, oz, size, false):
 		result_label.text = "无法在该位置建造！"
 		return
 
 	var instance_id: int = building_instances.size()
-	var footprint: Array[Vector2i] = _get_footprint(ox, oz, size, rotated)
+	var footprint: Array[Vector2i] = _get_footprint(ox, oz, size, false)
 	for cell in footprint:
 		grid[cell.x][cell.y] = instance_id
 
-	var center: Vector3 = _footprint_center(ox, oz, size, rotated)
-	var box_size: Vector3 = _footprint_box_size(size, rotated)
+	var center: Vector3 = _footprint_center(ox, oz, size, false)
+	var box_size: Vector3 = _footprint_box_size(size, false)
 
 	var quad: MeshInstance3D = MeshInstance3D.new()
 	var quad_mesh: QuadMesh = QuadMesh.new()
@@ -250,6 +250,9 @@ func _place_building(ox: int, oz: int, type: int, rotated: bool) -> void:
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
 	mat.metallic = 0.0
 	mat.roughness = 0.6
+
+	if flip_x:
+		mat.uv1_scale = Vector3(-1, 1, 1)
 
 	if data.texture != "" and ResourceLoader.exists(data.texture):
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -268,7 +271,7 @@ func _place_building(ox: int, oz: int, type: int, rotated: bool) -> void:
 		"type": type,
 		"origin_x": ox,
 		"origin_z": oz,
-		"rotated": rotated,
+		"flip_x": flip_x,
 		"mesh": quad
 	})
 
@@ -285,7 +288,7 @@ func _remove_building_at(gx: int, gz: int) -> void:
 
 	var inst: Dictionary = building_instances[instance_id]
 	var data: Dictionary = BUILDING_DATA[inst.type - 1]
-	var footprint: Array[Vector2i] = _get_footprint(inst.origin_x, inst.origin_z, data.size, inst.rotated)
+	var footprint: Array[Vector2i] = _get_footprint(inst.origin_x, inst.origin_z, data.size, false)
 	for cell in footprint:
 		grid[cell.x][cell.y] = -1
 
@@ -305,7 +308,7 @@ func _update_bonus_display() -> void:
 			continue
 		total += 1
 		var data: Dictionary = BUILDING_DATA[inst.type - 1]
-		var footprint: Array[Vector2i] = _get_footprint(inst.origin_x, inst.origin_z, data.size, inst.rotated)
+		var footprint: Array[Vector2i] = _get_footprint(inst.origin_x, inst.origin_z, data.size, false)
 		var in_aura: bool = false
 		for cell in footprint:
 			if _is_in_aura(cell.x, cell.y):
@@ -328,7 +331,7 @@ func _on_reset_pressed() -> void:
 
 func _selected_to_furnace() -> void:
 	selected_tool = BuildingType.FURNACE
-	selected_rotated = false
+	selected_flip_x = false
 	_update_button_states(0)
 	_update_rotation_label()
 
@@ -336,10 +339,10 @@ func _update_rotation_label() -> void:
 	if selected_tool >= 1 and selected_tool <= BUILDING_DATA.size():
 		var data: Dictionary = BUILDING_DATA[selected_tool - 1]
 		var s: Vector2i = data.size
-		if not selected_rotated:
-			rotation_label.text = "[R] %d×%d" % [s.x, s.y]
+		if selected_flip_x:
+			rotation_label.text = "[R] %d×%d 镜像" % [s.x, s.y]
 		else:
-			rotation_label.text = "[R] %d×%d" % [s.y, s.x]
+			rotation_label.text = "[R] %d×%d" % [s.x, s.y]
 	else:
 		rotation_label.text = ""
 
@@ -351,7 +354,7 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.keycode == KEY_R and event.pressed and not event.echo:
 		if selected_tool >= 1:
-			selected_rotated = not selected_rotated
+			selected_flip_x = not selected_flip_x
 			_update_rotation_label()
 
 func _handle_wasd(delta: float) -> void:
@@ -393,15 +396,15 @@ func _handle_mouse_hover() -> void:
 	if selected_tool >= 1:
 		var data: Dictionary = BUILDING_DATA[selected_tool - 1]
 		var size: Vector2i = data.size
-		var center: Vector3 = _footprint_center(grid_pos.x, grid_pos.y, size, selected_rotated)
-		var box_size: Vector3 = _footprint_box_size(size, selected_rotated)
+		var center: Vector3 = _footprint_center(grid_pos.x, grid_pos.y, size, false)
+		var box_size: Vector3 = _footprint_box_size(size, false)
 
 		var box_mesh: BoxMesh = hover_highlight.mesh
 		box_mesh.size = box_size
 		center.y = 0.03
 		hover_highlight.global_position = center
 
-		if _can_place_at(grid_pos.x, grid_pos.y, size, selected_rotated):
+		if _can_place_at(grid_pos.x, grid_pos.y, size, false):
 			hover_highlight.material_override.albedo_color = Color(1.0, 0.9, 0.2, 0.4)
 		else:
 			hover_highlight.material_override.albedo_color = Color(1.0, 0.2, 0.2, 0.4)
