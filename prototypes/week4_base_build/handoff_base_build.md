@@ -2,7 +2,7 @@
 
 ## 概述
 
-基地建设系统的白盒原型，验证网格放置、多格建筑、灵气加成、镜像翻转等核心机制。
+基地建设系统的白盒原型，验证菱形网格放置、多格建筑、镜像翻转等核心机制。
 
 ## 文件结构
 
@@ -18,48 +18,60 @@ assets/test/
 
 ## 核心功能
 
-### 1. 网格系统
-- 10×10 网格，cell_size = 1.0
-- 中心原点 (0, 0, 0)，格子索引 0-9
-- 树核心位于网格中心 (5, 5)，不可建造
+### 1. 菱形网格系统
+- 30×30 网格，cell_size = 1.0
+- 可建造区域为菱形：`|x - 15| + |z - 15| < 15`
+- 从 45° 视角看，可建造区域呈现菱形
+- 树核心位于菱形顶点（网格位置 15, 0），不可建造
 
 ### 2. 建筑类型
 
-| 建筑 | 尺寸 | 颜色 | 灵气加成 | 纹理 |
-|---|---|---|---|---|
-| 丹炉 | 1×1 | 红色 | +30% | 无（纯色） |
-| 炼器台 | 1×1 | 蓝色 | +20% | zhanweifusucai.png |
-| 仓库 | 2×2 | 棕色 | +10% | 无（纯色） |
+| 建筑 | 尺寸 | 颜色 | 纹理 |
+|---|---|---|---|
+| 丹炉 | 1×1 | 红色 | 无（纯色） |
+| 炼器台 | 1×1 | 蓝色 | zhanweifusucai.png |
+| 仓库 | 2×2 | 棕色 | 无（纯色） |
 
-### 3. 灵气系统
-- 树核心周围半径 3.0 格为灵气区域
-- 灵气环以半透明绿色 TorusMesh 显示
-- 灵气内建筑获得 +20% 效率加成（叠加建筑自身加成）
-
-### 4. 视角控制
+### 3. 视角控制
 - 45° 等距视角（相机 Y 旋转 45° + X 倾斜 ~35°）
 - WASD 平移，方向对齐屏幕坐标
 - 鼠标悬浮高亮当前格子/建筑占地
 
-### 5. 建筑操作
+### 4. 建筑操作
 - 左键点击放置建筑
 - 选择"拆除"模式后左键移除建筑
 - R 键镜像翻转（左右），UI 显示 `[R] 1×1` 或 `[R] 1×1 镜像`
 
-### 6. 渲染方式
+### 5. 渲染方式
 - QuadMesh + Billboard（始终面向摄像机，类似 Don't Starve 风格）
 - 支持纹理 + 透明背景（PNG）
 - 无纹理时使用纯色
 
 ## 关键代码结构
 
+### 常量定义
+```gdscript
+const GRID_HALF: int = 15
+const GRID_SIZE: int = GRID_HALF * 2  # 30
+const CELL_SIZE: float = 1.0
+const DIAMOND_RADIUS: int = 15
+```
+
 ### BUILDING_DATA
 ```gdscript
 const BUILDING_DATA: Array[Dictionary] = [
-    {"name": "丹炉", "color": Color(0.95, 0.3, 0.2), "bonus": 0.3, "size": Vector2i(1, 1), "texture": ""},
-    {"name": "炼器台", "color": Color(0.2, 0.4, 0.95), "bonus": 0.2, "size": Vector2i(1, 1), "texture": "res://assets/test/zhanweifusucai.png"},
-    {"name": "仓库", "color": Color(0.5, 0.35, 0.15), "bonus": 0.1, "size": Vector2i(2, 2), "texture": ""}
+    {"name": "丹炉", "color": Color(0.95, 0.3, 0.2), "size": Vector2i(1, 1), "texture": ""},
+    {"name": "炼器台", "color": Color(0.2, 0.4, 0.95), "size": Vector2i(1, 1), "texture": "res://assets/test/zhanweifusucai.png"},
+    {"name": "仓库", "color": Color(0.5, 0.35, 0.15), "size": Vector2i(2, 2), "texture": ""}
 ]
+```
+
+### 菱形判断
+```gdscript
+func _is_in_diamond(gx: int, gz: int) -> bool:
+    var cx: int = GRID_HALF
+    var cz: int = GRID_HALF
+    return absi(gx - cx) + absi(gz - cz) < DIAMOND_RADIUS
 ```
 
 ### 数据存储
@@ -70,10 +82,11 @@ const BUILDING_DATA: Array[Dictionary] = [
 
 | 函数 | 功能 |
 |---|---|
+| `_is_in_diamond(gx, gz)` | 判断格子是否在菱形区域内 |
 | `_get_footprint(ox, oz, size, rotated)` | 返回建筑占用的所有格子 |
 | `_footprint_center(ox, oz, size, rotated)` | 计算建筑中心世界坐标 |
 | `_footprint_box_size(size, rotated)` | 计算建筑 Mesh 尺寸 |
-| `_can_place_at(ox, oz, size, rotated)` | 检查是否可建造 |
+| `_can_place_at(ox, oz, size, rotated)` | 检查是否可建造（含菱形边界） |
 | `_place_building(ox, oz, type, flip_x)` | 放置建筑 |
 | `_remove_building_at(gx, gz)` | 移除建筑（整块） |
 | `_handle_wasd(delta)` | WASD 相机平移 |
@@ -124,6 +137,7 @@ if data.model != "":
 2. 镜像翻转仅影响纹理 UV，不影响碰撞/占地
 3. 无建筑旋转功能（正方形无需旋转）
 4. 无建筑高度/层数系统
+5. 无灵气系统（已移除）
 
 ## 提交历史
 
@@ -139,16 +153,18 @@ if data.model != "":
 | `fix: 启用材质透明度支持PNG透明背景` | 透明背景 |
 | `refactor: 建筑占地统一为正方形(1x1/2x2)，炼器台改为1x1` | 正方形规则 |
 | `refactor: R键改为镜像翻转(左右)，建筑统一正方形占地` | 镜像翻转 |
+| `refactor: 菱形网格 + 树移至顶部 + 移除灵气系统` | 网格形状重构 |
+| `refactor: 网格扩大3倍(30x30)，菱形半径15` | 尺寸扩大 |
 
 ## 测试验证
 
-- [x] 10×10 网格正确显示
-- [x] 树核心 + 灵气环正确渲染
+- [x] 30×30 菱形网格正确显示
+- [x] 树核心位于菱形顶点正确渲染
 - [x] WASD 视角平移正常
 - [x] 45° 等距视角正确
 - [x] 建筑放置/移除正常
 - [x] 多格建筑（2×2）占用正确
-- [x] 灵气加成计算正确
+- [x] 菱形边界检测正确
 - [x] 镜像翻转正常
 - [x] PNG 透明背景正常
 - [x] 冲突检测（重叠/边界/树位）正常
