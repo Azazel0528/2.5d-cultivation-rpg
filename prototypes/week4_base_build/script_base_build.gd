@@ -11,9 +11,9 @@ const PAN_SPEED: float = 8.0
 enum BuildingType { NONE, FURNACE, TABLE, STORAGE }
 
 const BUILDING_DATA: Array[Dictionary] = [
-	{"name": "丹炉", "color": Color(0.95, 0.3, 0.2), "bonus": 0.3, "size": Vector2i(1, 1)},
-	{"name": "炼器台", "color": Color(0.2, 0.4, 0.95), "bonus": 0.2, "size": Vector2i(1, 3)},
-	{"name": "仓库", "color": Color(0.5, 0.35, 0.15), "bonus": 0.1, "size": Vector2i(2, 2)}
+	{"name": "丹炉", "color": Color(0.95, 0.3, 0.2), "bonus": 0.3, "size": Vector2i(1, 1), "texture": ""},
+	{"name": "炼器台", "color": Color(0.2, 0.4, 0.95), "bonus": 0.2, "size": Vector2i(1, 3), "texture": "res://assets/test/zhanweifusucai.jpg"},
+	{"name": "仓库", "color": Color(0.5, 0.35, 0.15), "bonus": 0.1, "size": Vector2i(2, 2), "texture": ""}
 ]
 
 var grid: Array[Array] = []
@@ -247,10 +247,15 @@ func _place_building(ox: int, oz: int, type: int, rotated: bool) -> void:
 	quad_mesh.size = Vector2(box_size.x, box_size.z)
 
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.albedo_color = data.color
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
 	mat.metallic = 0.0
 	mat.roughness = 0.6
+
+	if data.texture != "" and ResourceLoader.exists(data.texture):
+		mat.albedo_texture = load(data.texture)
+	else:
+		mat.albedo_color = data.color
+
 	quad_mesh.material = mat
 	quad.mesh = quad_mesh
 
