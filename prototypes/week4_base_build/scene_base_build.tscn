@@ -19,8 +19,8 @@ outer_radius = 3.2
 
 [sub_resource type="StandardMaterial3D" id="Mat_Aura"]
 
-[sub_resource type="PlaneMesh" id="PlaneMesh_cell"]
-size = Vector2(1, 1)
+[sub_resource type="BoxMesh" id="BoxMesh_hover"]
+size = Vector3(0.9, 0.05, 0.9)
 
 [sub_resource type="StandardMaterial3D" id="Mat_Hover"]
 
@@ -54,7 +54,7 @@ surface_material_override/0 = SubResource("Mat_Aura")
 [node name="HoverHighlight" type="MeshInstance3D" parent="." unique_id=1149519588]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
 visible = false
-mesh = SubResource("PlaneMesh_cell")
+mesh = SubResource("BoxMesh_hover")
 surface_material_override/0 = SubResource("Mat_Hover")
 
 [node name="GridLines" type="Node3D" parent="." unique_id=475629723]
@@ -67,7 +67,7 @@ surface_material_override/0 = SubResource("Mat_Hover")
 offset_left = 20.0
 offset_top = 20.0
 offset_right = 300.0
-offset_bottom = 200.0
+offset_bottom = 260.0
 
 [node name="TitleLabel" type="Label" parent="CanvasLayer/TopPanel" unique_id=1781367586]
 layout_mode = 0
@@ -113,13 +113,21 @@ layout_mode = 0
 offset_left = 16.0
 offset_top = 155.0
 offset_right = 264.0
-offset_bottom = 180.0
+offset_bottom = 175.0
 text = "建筑数：0"
+
+[node name="RotationLabel" type="Label" parent="CanvasLayer/TopPanel" unique_id=4294967297]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 178.0
+offset_right = 264.0
+offset_bottom = 198.0
+text = "[R] 1×1"
 
 [node name="ResetButton" type="Button" parent="CanvasLayer/TopPanel" unique_id=1050991303]
 layout_mode = 0
 offset_left = 16.0
-offset_top = 188.0
+offset_top = 205.0
 offset_right = 80.0
-offset_bottom = 220.0
+offset_bottom = 237.0
 text = "🔄 重置"
