@@ -239,35 +239,31 @@ func _place_building(ox: int, oz: int, type: int, rotated: bool) -> void:
 	for cell in footprint:
 		grid[cell.x][cell.y] = instance_id
 
-	var root: Node3D = Node3D.new()
-	root.name = "Building_%d" % instance_id
+	var center: Vector3 = _footprint_center(ox, oz, size, rotated)
+	var box_size: Vector3 = _footprint_box_size(size, rotated)
 
-	for cell in footprint:
-		var quad: MeshInstance3D = MeshInstance3D.new()
-		var quad_mesh: QuadMesh = QuadMesh.new()
-		quad_mesh.size = Vector2(0.85, 0.85)
+	var quad: MeshInstance3D = MeshInstance3D.new()
+	var quad_mesh: QuadMesh = QuadMesh.new()
+	quad_mesh.size = Vector2(box_size.x, box_size.z)
 
-		var mat: StandardMaterial3D = StandardMaterial3D.new()
-		mat.albedo_color = data.color
-		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-		mat.metallic = 0.0
-		mat.roughness = 0.6
-		quad_mesh.material = mat
-		quad.mesh = quad_mesh
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = data.color
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	mat.metallic = 0.0
+	mat.roughness = 0.6
+	quad_mesh.material = mat
+	quad.mesh = quad_mesh
 
-		var pos: Vector3 = _grid_to_world(cell.x, cell.y)
-		pos.y = 0.5
-		quad.position = pos
-		root.add_child(quad)
-
-	buildings_3d.add_child(root)
+	center.y = 0.5
+	quad.position = center
+	buildings_3d.add_child(quad)
 
 	building_instances.append({
 		"type": type,
 		"origin_x": ox,
 		"origin_z": oz,
 		"rotated": rotated,
-		"mesh": root
+		"mesh": quad
 	})
 
 	_update_bonus_display()
