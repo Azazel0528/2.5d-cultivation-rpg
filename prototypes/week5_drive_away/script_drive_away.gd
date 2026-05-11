@@ -143,9 +143,6 @@ func _update_cooldowns(delta: float) -> void:
 	if bullet_cooldown > 0: bullet_cooldown -= delta
 
 func _handle_player_move(delta: float) -> void:
-	if is_jumping:
-		return
-	
 	var move: Vector2 = Vector2.ZERO
 	if Input.is_key_pressed(KEY_W): move.y -= 1
 	if Input.is_key_pressed(KEY_S): move.y += 1
@@ -196,14 +193,24 @@ func _handle_weapons() -> void:
 		_shoot_bullet()
 		bullet_cooldown = BULLET_COOLDOWN
 
-func _throw_ball() -> void:
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.randomize()
+func _get_mouse_world_pos() -> Vector2:
+	var mouse_pos: Vector2 = get_viewport().get_mouse_position()
+	var from: Vector3 = camera_3d.project_ray_origin(mouse_pos)
+	var normal: Vector3 = camera_3d.project_ray_normal(mouse_pos)
 	
-	var target: Vector2 = player_pos + Vector2(
-		rng.randf_range(-5, 5),
-		rng.randf_range(-5, 5)
-	)
+	if normal.y > -0.01:
+		return player_pos
+	
+	var t: float = -from.y / normal.y
+	if t <= 0:
+		return player_pos
+	
+	var hit: Vector3 = from + normal * t
+	return Vector2(hit.x, hit.z)
+
+func _throw_ball() -> void:
+	var mouse_world: Vector2 = _get_mouse_world_pos()
+	var target: Vector2 = mouse_world
 	
 	var ball: MeshInstance3D = MeshInstance3D.new()
 	var sphere: SphereMesh = SphereMesh.new()
@@ -227,10 +234,8 @@ func _throw_ball() -> void:
 	})
 
 func _shoot_bullet() -> void:
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.randomize()
-	
-	var dir: Vector2 = Vector2(rng.randf() - 0.5, rng.randf() - 0.5).normalized()
+	var mouse_world: Vector2 = _get_mouse_world_pos()
+	var dir: Vector2 = (mouse_world - player_pos).normalized()
 	
 	var bullet: MeshInstance3D = MeshInstance3D.new()
 	var sphere: SphereMesh = SphereMesh.new()
