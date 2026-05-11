@@ -2,25 +2,39 @@ extends Node3D
 
 const MAP_SIZE: int = 512
 const WORLD_SIZE: float = 30.0
-const PAINT_RADIUS: float = 25.0
+const JUMP_RADIUS: float = 40.0
 const PLAYER_SPEED: float = 5.0
 const CAMERA_OFFSET: Vector3 = Vector3(0, 12, 12)
 const ENEMY_COUNT: int = 5
 const ENEMY_SPEED: float = 2.0
 const ENEMY_PAINT_RADIUS: float = 15.0
+const BALL_RADIUS: float = 35.0
+const BULLET_RADIUS: float = 8.0
+const BULLET_SPEED: float = 15.0
+const JUMP_COOLDOWN: float = 0.5
+const BALL_COOLDOWN: float = 1.0
+const BULLET_COOLDOWN: float = 0.3
 
 var paint_texture: ImageTexture
 var paint_image: Image
 var player_pos: Vector2 = Vector2(0, 0)
-var is_painting: bool = false
 var enemies: Array = []
+var projectiles: Array = []
+var jump_cooldown: float = 0.0
+var ball_cooldown: float = 0.0
+var bullet_cooldown: float = 0.0
+var is_jumping: bool = false
+var jump_timer: float = 0.0
+var jump_start_y: float = 0.5
 
 @onready var ground: MeshInstance3D = $Ground
 @onready var player: MeshInstance3D = $Player
 @onready var camera_3d: Camera3D = $Camera3D
 @onready var enemies_node: Node3D = $Enemies
+@onready var projectiles_node: Node3D = $Projectiles
 @onready var coverage_label: Label = $CanvasLayer/TopPanel/CoverageLabel
 @onready var sha_label: Label = $CanvasLayer/TopPanel/ShaLabel
+@onready var cooldown_label: Label = $CanvasLayer/TopPanel/CooldownLabel
 @onready var reset_button: Button = $CanvasLayer/TopPanel/ResetButton
 
 func _ready() -> void:
@@ -114,13 +128,24 @@ func _spawn_enemies() -> void:
 		})
 
 func _process(delta: float) -> void:
+	_update_cooldowns(delta)
 	_handle_player_move(delta)
-	_handle_painting()
+	_handle_jump(delta)
+	_handle_weapons()
+	_handle_projectiles(delta)
 	_handle_enemies(delta)
 	_update_camera()
-	_check_input()
+	_update_cooldown_display()
+
+func _update_cooldowns(delta: float) -> void:
+	if jump_cooldown > 0: jump_cooldown -= delta
+	if ball_cooldown > 0: ball_cooldown -= delta
+	if bullet_cooldown > 0: bullet_cooldown -= delta
 
 func _handle_player_move(delta: float) -> void:
+	if is_jumping:
+		return
+	
 	var move: Vector2 = Vector2.ZERO
 	if Input.is_key_pressed(KEY_W): move.y -= 1
 	if Input.is_key_pressed(KEY_S): move.y += 1
@@ -142,14 +167,125 @@ func _handle_player_move(delta: float) -> void:
 		player.position.x = player_pos.x
 		player.position.z = player_pos.y
 
-func _check_input() -> void:
-	is_painting = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
-
-func _handle_painting() -> void:
-	if not is_painting:
-		return
+func _handle_jump(delta: float) -> void:
+	if Input.is_key_pressed(KEY_SPACE) and not is_jumping and jump_cooldown <= 0:
+		is_jumping = true
+		jump_timer = 0.0
+		jump_start_y = player.position.y
 	
-	_paint_at_position(player_pos, PAINT_RADIUS, Color(0.3, 0.85, 1.0, 1.0))
+	if is_jumping:
+		jump_timer += delta
+		var jump_duration: float = 0.4
+		var progress: float = jump_timer / jump_duration
+		
+		if progress < 1.0:
+			var height: float = sin(progress * PI) * 2.0
+			player.position.y = jump_start_y + height
+		else:
+			player.position.y = jump_start_y
+			is_jumping = false
+			_paint_at_position(player_pos, JUMP_RADIUS, Color(0.3, 0.85, 1.0, 1.0))
+			jump_cooldown = JUMP_COOLDOWN
+
+func _handle_weapons() -> void:
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and ball_cooldown <= 0:
+		_throw_ball()
+		ball_cooldown = BALL_COOLDOWN
+	
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and bullet_cooldown <= 0:
+		_shoot_bullet()
+		bullet_cooldown = BULLET_COOLDOWN
+
+func _throw_ball() -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.randomize()
+	
+	var target: Vector2 = player_pos + Vector2(
+		rng.randf_range(-5, 5),
+		rng.randf_range(-5, 5)
+	)
+	
+	var ball: MeshInstance3D = MeshInstance3D.new()
+	var sphere: SphereMesh = SphereMesh.new()
+	sphere.radius = 0.3
+	
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = Color(0.3, 0.85, 1.0)
+	sphere.material = mat
+	ball.mesh = sphere
+	
+	ball.position = Vector3(player_pos.x, 3.0, player_pos.y)
+	projectiles_node.add_child(ball)
+	
+	projectiles.append({
+		"node": ball,
+		"start": player_pos,
+		"target": target,
+		"timer": 0.0,
+		"duration": 0.5,
+		"type": "ball"
+	})
+
+func _shoot_bullet() -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.randomize()
+	
+	var dir: Vector2 = Vector2(rng.randf() - 0.5, rng.randf() - 0.5).normalized()
+	
+	var bullet: MeshInstance3D = MeshInstance3D.new()
+	var sphere: SphereMesh = SphereMesh.new()
+	sphere.radius = 0.15
+	
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = Color(0.4, 0.9, 1.0)
+	sphere.material = mat
+	bullet.mesh = sphere
+	
+	bullet.position = Vector3(player_pos.x, 0.5, player_pos.y)
+	projectiles_node.add_child(bullet)
+	
+	projectiles.append({
+		"node": bullet,
+		"pos": player_pos,
+		"dir": dir,
+		"lifetime": 3.0,
+		"type": "bullet"
+	})
+
+func _handle_projectiles(delta: float) -> void:
+	var to_remove: Array = []
+	
+	for i in range(projectiles.size()):
+		var proj: Dictionary = projectiles[i]
+		
+		if proj.type == "ball":
+			proj.timer += delta
+			var progress: float = min(proj.timer / proj.duration, 1.0)
+			
+			var pos: Vector2 = proj.start.lerp(proj.target, progress)
+			var height: float = sin(progress * PI) * 3.0
+			proj.node.position = Vector3(pos.x, height, pos.y)
+			
+			if progress >= 1.0:
+				_paint_at_position(proj.target, BALL_RADIUS, Color(0.3, 0.85, 1.0, 1.0))
+				proj.node.queue_free()
+				to_remove.append(i)
+		
+		elif proj.type == "bullet":
+			proj.pos += proj.dir * BULLET_SPEED * delta
+			proj.node.position.x = proj.pos.x
+			proj.node.position.z = proj.pos.y
+			proj.lifetime -= delta
+			
+			_paint_at_position(proj.pos, BULLET_RADIUS, Color(0.3, 0.85, 1.0, 1.0))
+			
+			var half_world: float = WORLD_SIZE * 0.5
+			if abs(proj.pos.x) > half_world or abs(proj.pos.y) > half_world or proj.lifetime <= 0:
+				proj.node.queue_free()
+				to_remove.append(i)
+	
+	for i in range(to_remove.size() - 1, -1, -1):
+		projectiles.remove_at(to_remove[i])
 
 func _handle_enemies(delta: float) -> void:
 	var sha_color: Color = Color(0.6, 0.15, 0.25, 1.0)
@@ -208,6 +344,12 @@ func _update_camera() -> void:
 	camera_3d.global_position = Vector3(player_pos.x, 0, player_pos.y) + CAMERA_OFFSET
 	camera_3d.look_at(Vector3(player_pos.x, 0, player_pos.y), Vector3.UP)
 
+func _update_cooldown_display() -> void:
+	var jump_status: String = "就绪" if jump_cooldown <= 0 else "%.1fs" % jump_cooldown
+	var ball_status: String = "就绪" if ball_cooldown <= 0 else "%.1fs" % ball_cooldown
+	var bullet_status: String = "就绪" if bullet_cooldown <= 0 else "%.1fs" % bullet_cooldown
+	cooldown_label.text = "空格跳跃:%s | 左键投球:%s | 右键射击:%s" % [jump_status, ball_status, bullet_status]
+
 func _update_display() -> void:
 	var purified_color: Color = Color(0.3, 0.85, 1.0, 1.0)
 	var sha_color: Color = Color(0.6, 0.15, 0.25, 1.0)
@@ -232,8 +374,16 @@ func _update_display() -> void:
 
 func _on_reset_pressed() -> void:
 	player_pos = Vector2(0, 0)
-	player.position.x = 0
-	player.position.z = 0
+	player.position = Vector3(0, 0.5, 0)
+	is_jumping = false
+	jump_cooldown = 0.0
+	ball_cooldown = 0.0
+	bullet_cooldown = 0.0
+	
+	for child in projectiles_node.get_children():
+		child.queue_free()
+	projectiles.clear()
+	
 	_init_paint_texture()
 	_spawn_sha_clusters()
 	_spawn_enemies()

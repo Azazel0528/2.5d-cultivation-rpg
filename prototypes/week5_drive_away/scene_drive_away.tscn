@@ -37,13 +37,15 @@ surface_material_override/0 = SubResource("Mat_Player")
 
 [node name="Enemies" type="Node3D" parent="."]
 
+[node name="Projectiles" type="Node3D" parent="."]
+
 [node name="CanvasLayer" type="CanvasLayer" parent="."]
 
 [node name="TopPanel" type="Panel" parent="CanvasLayer"]
 offset_left = 20.0
 offset_top = 20.0
 offset_right = 320.0
-offset_bottom = 160.0
+offset_bottom = 190.0
 
 [node name="TitleLabel" type="Label" parent="CanvasLayer/TopPanel"]
 layout_mode = 0
@@ -75,7 +77,15 @@ offset_left = 16.0
 offset_top = 115.0
 offset_right = 284.0
 offset_bottom = 140.0
-text = "WASD移动 | 按住鼠标左键喷射净化"
+text = "WASD移动 | 空格跳跃砸地 | 左键投球 | 右键射击"
+
+[node name="CooldownLabel" type="Label" parent="CanvasLayer/TopPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 145.0
+offset_right = 284.0
+offset_bottom = 170.0
+text = "空格跳跃:就绪 | 左键投球:就绪 | 右键射击:就绪"
 
 [node name="ResetButton" type="Button" parent="CanvasLayer/TopPanel"]
 layout_mode = 0
