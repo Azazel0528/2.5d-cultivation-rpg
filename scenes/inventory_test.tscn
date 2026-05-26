@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="inventory_test_root"]
+
+[ext_resource type="Script" path="res://scripts/inventory/test_inventory.gd" id="1_test"]
+
+[node name="InventoryTest" type="Node"]
+script = ExtResource("1_test")

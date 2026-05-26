@@ -1,0 +1,100 @@
+[gd_scene format=3 uid="uid://week6test001"]
+
+[ext_resource type="Script" uid="uid://b8kjkn42lalof" path="res://prototypes/week6_2d_3d_test/script_2d_3d_test.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://brv1llr87axk" path="res://assets/test/zhanweifusucai.png" id="2_texture"]
+[ext_resource type="Script" path="res://prototypes/week6_2d_3d_test/inventory_system.gd" id="3_inventory"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
+size = Vector2(20, 20)
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape_player"]
+
+[node name="Week6Test" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 10, 0)
+shadow_enabled = true
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(0.707107, -0.408248, 0.57735, 0, 0.816497, 0.57735, -0.707107, -0.408248, 0.57735, 0, 10, 10)
+fov = 50.0
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+mesh = SubResource("PlaneMesh_ground")
+
+[node name="PlayerSprite" type="Sprite3D" parent="."]
+billboard = 1
+texture = ExtResource("2_texture")
+
+[node name="PlayerCollision" type="StaticBody3D" parent="."]
+
+[node name="CapsuleShape" type="CollisionShape3D" parent="PlayerCollision"]
+shape = SubResource("CapsuleShape_player")
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="TestPanel" type="Panel" parent="CanvasLayer"]
+offset_left = 15.0
+offset_top = 15.0
+offset_right = 480.0
+offset_bottom = 620.0
+
+[node name="TitleLabel" type="Label" parent="CanvasLayer/TestPanel"]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 10.0
+offset_right = 440.0
+offset_bottom = 36.0
+text = "Week6 白盒测试：2D角色在3D环境中的表现"
+
+[node name="StatusLabel" type="Label" parent="CanvasLayer/TestPanel"]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 42.0
+offset_right = 440.0
+offset_bottom = 66.0
+text = "测试运行中..."
+
+[node name="ResultLabel" type="RichTextLabel" parent="CanvasLayer/TestPanel"]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 72.0
+offset_right = 450.0
+offset_bottom = 520.0
+bbcode_enabled = true
+
+[node name="RerunButton" type="Button" parent="CanvasLayer/TestPanel"]
+layout_mode = 0
+offset_left = 330.0
+offset_top = 10.0
+offset_right = 440.0
+offset_bottom = 40.0
+text = "重新测试"
+
+[node name="HintLabel" type="Label" parent="CanvasLayer/TestPanel"]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 530.0
+offset_right = 450.0
+offset_bottom = 580.0
+text = "WASD移动 | I键背包 | 滚动查看结果 | 点击「重新测试」重新运行"
+autowrap_mode = 2
+
+[node name="InventoryRoot" type="Control" parent="CanvasLayer"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("3_inventory")
+
+[node name="InventoryPanel" type="Panel" parent="CanvasLayer/InventoryRoot"]
+layout_mode = 0
+
+[node name="Title" type="Label" parent="CanvasLayer/InventoryRoot/InventoryPanel"]
+layout_mode = 0
+
+[node name="CloseButton" type="Button" parent="CanvasLayer/InventoryRoot/InventoryPanel"]
+layout_mode = 0

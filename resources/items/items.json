@@ -1,0 +1,118 @@
+{
+  "_note": "物品数据库 — 新增物品只需在此添加条目 + 图标图片即可，无需改代码",
+  "items": {
+    "bandage": {
+      "name": "绷带",
+      "width": 1, "height": 1,
+      "tags": ["medical", "consumable"],
+      "max_stack": 10,
+      "description": "止血包扎用"
+    },
+    "painkiller": {
+      "name": "止痛药",
+      "width": 1, "height": 2,
+      "tags": ["medical", "consumable"],
+      "max_stack": 5,
+      "description": "缓解疼痛"
+    },
+    "ak47": {
+      "name": "AK-47",
+      "width": 4, "height": 1,
+      "tags": ["weapon", "firearm"],
+      "can_rotate": false,
+      "max_stack": 1,
+      "description": "经典突击步枪"
+    },
+    "ammo_box": {
+      "name": "弹药箱",
+      "width": 2, "height": 2,
+      "tags": ["container", "ammo"],
+      "max_stack": 1,
+      "is_container": true,
+      "container_width": 4, "container_height": 3,
+      "allowed_child_tags": ["ammo"],
+      "description": "存放弹药的箱子"
+    },
+    "bullet_762": {
+      "name": "7.62mm子弹",
+      "width": 1, "height": 1,
+      "tags": ["ammo"],
+      "max_stack": 60,
+      "description": "AK-47弹药"
+    },
+    "shotgun_shell": {
+      "name": "霰弹",
+      "width": 1, "height": 2,
+      "tags": ["ammo"],
+      "max_stack": 30,
+      "description": "霰弹枪弹药"
+    },
+    "military_bag": {
+      "name": "军用背包",
+      "width": 3, "height": 2,
+      "tags": ["container", "equipment"],
+      "max_stack": 1,
+      "is_container": true,
+      "container_width": 6, "container_height": 4,
+      "allowed_child_tags": [],
+      "description": "增加携带容量"
+    },
+    "water_bottle": {
+      "name": "水瓶",
+      "width": 1, "height": 1,
+      "tags": ["consumable", "drink"],
+      "max_stack": 3,
+      "description": "解渴"
+    },
+    "canned_food": {
+      "name": "罐头",
+      "width": 1, "height": 1,
+      "tags": ["consumable", "food"],
+      "max_stack": 8,
+      "description": "充饥"
+    },
+    "medkit": {
+      "name": "医疗包",
+      "width": 2, "height": 1,
+      "tags": ["medical"],
+      "max_stack": 1,
+      "description": "重伤治疗"
+    },
+    "staff": {
+      "name": "法杖",
+      "width": 1, "height": 5,
+      "tags": ["weapon", "magic"],
+      "max_stack": 1,
+      "description": "灵力引导法器"
+    },
+    "heavy_armor": {
+      "name": "重甲",
+      "width": 3, "height": 3,
+      "tags": ["equipment", "armor"],
+      "can_rotate": false,
+      "max_stack": 1,
+      "description": "厚实的防御装备"
+    },
+    "lingzhi": {
+      "name": "灵芝",
+      "width": 2, "height": 1,
+      "tags": ["herb", "alchemy"],
+      "max_stack": 12,
+      "description": "炼丹药材"
+    },
+    "spirit_stone": {
+      "name": "灵石",
+      "width": 1, "height": 1,
+      "tags": ["currency", "cultivation"],
+      "max_stack": 999,
+      "description": "修仙界通用货币"
+    },
+    "formation_plate": {
+      "name": "阵盘",
+      "width": 2, "height": 2,
+      "tags": ["tool", "formation"],
+      "max_stack": 1,
+      "description": "布阵工具"
+    }
+  }
+}
