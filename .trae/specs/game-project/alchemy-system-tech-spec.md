@@ -15,7 +15,7 @@
 AlchemySystem
 ├── AlchemyMap（地图管理）
 │   ├── 品阶区域（同心圆）
-│   ├── 五行区域（5 个方向）
+│   ├── 元素区域（5 个方向）
 │   ├── 丹纹区域（隐藏）
 │   └── 战争迷雾（视野系统）
 ├── HerbPathSystem（药材路径）
@@ -84,7 +84,7 @@ func _load_zone_data():
         "神品区": {"center": Vector2(800, -400), "radius": 30, "quality": 5, "color": Color.GOLD, "hidden": true}
     }
     
-    # 五行区域
+    # 元素区域
     wu_xing_zones = {
         "金属性区": {"center": Vector2(200, 0), "radius": 80, "element": "GOLD", "symbol": "⚪"},
         "木属性区": {"center": Vector2(0, 200), "radius": 80, "element": "WOOD", "symbol": "🌳"},
@@ -149,7 +149,7 @@ func _check_zone_enter():
                 current_quality = zone.quality
                 entered_quality_zone.emit(zone_name, zone.quality)
     
-    # 五行区域检测
+    # 元素区域检测
     for zone_name in wu_xing_zones:
         var zone = wu_xing_zones[zone_name]
         if pill_position.distance_to(zone.center) <= zone.radius:
@@ -426,7 +426,7 @@ func _generate_pill_name(result: Dictionary) -> String:
     if result.elements.size() == 1:
         name_parts.append(result.elements[0])
     elif result.elements.size() >= 2:
-        name_parts.append("五行")  # 多属性称为五行
+        name_parts.append("元素")  # 多属性称为元素
     
     name_parts.append("丹")
     
@@ -592,7 +592,7 @@ var total_tool_uses_per_pill = 5  # 一炉丹最多用 5 次工具
 **玩家体验**：⭐⭐⭐⭐⭐
 - 策略深度高
 - 重复可玩性强
-- 与五行系统完美融合
+- 与元素系统完美融合
 
 **推荐指数**：✅ **强烈推荐**
 
