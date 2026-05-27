@@ -1,0 +1,67 @@
+[gd_scene load_steps=4 format=3 uid="uid://spellwhitebox001"]
+
+[ext_resource type="Script" path="res://scripts/spells/spell_caster.gd" id="1_spell_caster"]
+[ext_resource type="Script" path="res://scripts/spells/spell_whitebox_setup.gd" id="2_setup"]
+
+[sub_resource type="RectangleShape2D" id="player_collision"]
+size = Vector2(32, 32)
+
+[node name="SpellWhitebox" type="Node2D"]
+script = ExtResource("2_setup")
+
+[node name="Player" type="CharacterBody2D" parent="."]
+position = Vector2(0, 0)
+collision_layer = 1
+script = ExtResource("1_spell_caster")
+
+[node name="Sprite" type="ColorRect" parent="Player"]
+color = Color(0.28, 0.55, 0.75, 1)
+size = Vector2(32, 32)
+position = Vector2(-16, -16)
+
+[node name="Collision" type="CollisionShape2D" parent="Player"]
+shape = SubResource("player_collision")
+
+[node name="Camera" type="Camera2D" parent="Player"]
+position_smoothing_enabled = true
+
+[node name="HUD" type="CanvasLayer" parent="Player"]
+
+[node name="Slot1" type="Label" parent="Player/HUD"]
+offset_left = 1700.0
+offset_top = 20.0
+offset_right = 1756.0
+offset_bottom = 60.0
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Slot2" type="Label" parent="Player/HUD"]
+offset_left = 1766.0
+offset_top = 20.0
+offset_right = 1822.0
+offset_bottom = 60.0
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Slot3" type="Label" parent="Player/HUD"]
+offset_left = 1832.0
+offset_top = 20.0
+offset_right = 1888.0
+offset_bottom = 60.0
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CooldownBar" type="ColorRect" parent="Player/HUD"]
+color = Color(1, 0.8, 0.2, 0.8)
+size = Vector2(160, 6)
+position = Vector2(880, 10)
+
+[node name="Instructions" type="Label" parent="Player/HUD"]
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 600.0
+offset_bottom = 60.0
+text = "1-5: 选择元素 | Q: 施法 | WASD: 移动 | 鼠标: 瞄准"
