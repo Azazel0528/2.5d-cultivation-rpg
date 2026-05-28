@@ -26,10 +26,11 @@
 
 ## 下次任务：法术拆分重构
 - **目标**：将 `spell_caster.gd` 中所有法术拆分为独立场景 + 独立脚本
-- **方案**：每个法术一个 `.tscn` + `.gd`，放在 `scenes/spells/` 下各自的文件夹
-- 调用方式改为 `add_child(preload("res://scenes/spells/xxx.tscn").instantiate())`
-- 拆分后 `spell_caster.gd` 只负责输入处理和法术选择调用
-- 注意：确保所有辅助函数（`_make_rect`、`_fire_explosion`、`_spawn_poison_zone`、`_screen_shake`）也能被独立法术脚本使用——考虑提取为 `spell_helpers.gd` 或挂在 Autoload 上
+- **方案**：每个法术一个 `spells/<spell_name>/<spell_name>.tscn` + `<spell_name>.gd`
+- 每个 `.tscn` 目前以一个 Node2D 为根挂脚本，后续加资源（Sprite、Area2D、CollisionShape、音效、动画播放器）时直接往里堆节点
+- 独立脚本继承 `SpellBase(Node2D)` 基类，`_make_rect`、`_pulse`、`_screen_shake`、`_fire_explosion`、`_spawn_poison_zone` 等辅助函数放基类
+- `spell_caster.gd` 只负责输入处理 + 法术选择 + `add_child(preload("...").instantiate())`
+- 每个法术脚本处理自己的前摇（wind-up）、弹道/范围效果、后摇（recovery）和清理
 
 ## 待办
 - 在 Godot 编辑器中运行验证视觉效果
