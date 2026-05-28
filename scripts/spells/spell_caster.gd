@@ -260,36 +260,199 @@ func _spell_jin() -> void:
 
 
 func _spell_mu() -> void:
-	var zone = _make_rect(Color(0.2, 0.8, 0.3, 0.4), Vector2(100, 100))
-	zone.position = mouse_target
-	get_parent().add_child(zone)
-	_pulse(zone, 0.8, 1.2, 0.3)
-	_repeat_damage(zone, 1.0, 8, 30, 3.0)
+	## 飘叶术 — 圆形范围持续AOE，落叶旋转纷飞
+	var center = mouse_target
+	var radius = 50.0
+
+	# 旋转圆环
+	var ring_segments: Array[ColorRect] = []
+	for i in range(14):
+		var seg = _make_rect(Color(0.25, 0.85, 0.35, 0.55), Vector2(5, 8))
+		get_parent().add_child(seg)
+		ring_segments.append(seg)
+
+	var ring_tw := create_tween().set_loops(128)
+	ring_tw.tween_method(func(angle: float):
+		for j in range(ring_segments.size()):
+			var a = angle + j * TAU / ring_segments.size()
+			ring_segments[j].position = center + Vector2.RIGHT.rotated(a) * radius
+			ring_segments[j].rotation = a
+	, 0.0, TAU, 2.0)
+
+	# 落叶分 3 批（延迟 0.4s 后出现，先慢后快）
+	var leaf_start_delay = 0.4
+	for batch in range(3):
+		var batch_delay = leaf_start_delay + batch * 0.7
+		for j in range(5):
+			var leaf = _make_rect(
+				Color(0.1 + randf() * 0.25, 0.65 + randf() * 0.25, 0.1 + randf() * 0.15, 0.75),
+				Vector2(randf_range(3, 5), randf_range(8, 14))
+			)
+			var start_angle = randf_range(0, TAU)
+			var start_r = randf_range(5, radius * 0.7)
+			var swirl_dir = 1.0 if randi() % 2 == 0 else -1.0
+			var drift_r = randf_range(10, 25)
+			var self_spin = randf_range(TAU, TAU * 3)
+			leaf.position = center + Vector2.RIGHT.rotated(start_angle) * start_r
+			leaf.rotation = start_angle
+			leaf.modulate.a = 0.0  # 初始不可见
+			get_parent().add_child(leaf)
+
+			var lt := create_tween()
+			lt.tween_interval(batch_delay + j * 0.06)
+			lt.tween_callback(func(l=leaf, sa=start_angle, sr=start_r, sd=swirl_dir, dr=drift_r, ss=self_spin):
+				l.modulate.a = 0.75  # 恢复可见
+				var mt := create_tween()
+				mt.tween_method(func(progress: float):
+					var eased = progress * progress  # 先慢后快
+					var a = sa + eased * sd * TAU * 2
+					var r = sr + eased * dr
+					l.position = center + Vector2.RIGHT.rotated(a) * r
+					l.rotation = a + PI / 2 + eased * ss
+					l.modulate.a = 0.75 if progress < 0.6 else 0.75 - (progress - 0.6) / 0.4 * 0.75
+				, 0.0, 1.0, 1.2 + randf() * 0.4)
+				mt.tween_callback(l.queue_free)
+			)
+
+	# 3.5 秒后清理
+	var cleanup := Timer.new()
+	cleanup.wait_time = 3.5
+	cleanup.one_shot = true
+	cleanup.autostart = true
+	add_child(cleanup)
+	cleanup.timeout.connect(func():
+		ring_tw.kill()
+		for s in ring_segments:
+			if is_instance_valid(s):
+				s.queue_free()
+		cleanup.queue_free()
+	)
+
+	_repeat_damage_at(center, 1.0, 8, 30, 3.0)
 
 
 func _spell_shui() -> void:
-	var beam = _make_rect(Color(0.2, 0.4, 0.9, 0.7), Vector2(24, 300))
-	beam.position = position
-	beam.rotation = (mouse_target - position).angle()
-	get_parent().add_child(beam)
-	var end = position + (mouse_target - position).normalized() * 300
-	var t := create_tween()
-	t.tween_property(beam, "position", end, 0.15)
-	t.tween_callback(beam.queue_free)
-	_hit_line(position, end, 12, 40)
+	## 水流术 — 奔流波浪，多段水体波状前进 + 穿透击退 + 终点水花
+	var dir = (mouse_target - position).normalized()
+	var perp = Vector2.RIGHT.rotated(dir.angle() + PI / 2)
+	var end_pos = position + dir * 300
+	var duration = 0.35
+
+	# 水体分段 — 一串矩形模拟流动的水浪
+	var seg_count = 10
+	var segs: Array[ColorRect] = []
+	for i in range(seg_count):
+		var w = randf_range(7, 12)
+		var h = randf_range(5, 8)
+		var d = _make_rect(Color(0.2, 0.5 + randf() * 0.15, 0.9, 0.55), Vector2(w, h))
+		d.position = position
+		d.rotation = dir.angle()
+		get_parent().add_child(d)
+		segs.append(d)
+
+	var fly_tw := create_tween()
+	fly_tw.tween_method(func(p: float):
+		for j in range(segs.size()):
+			var t = p - j * 0.025  # 每段依次延迟，产生流动感
+			if t < 0.0:
+				segs[j].position = position  # 还未出发
+				continue
+			if t > 1.0:
+				segs[j].modulate.a = 0.0  # 超出范围淡出
+				continue
+			var pos = position.lerp(end_pos, t)
+			var wave = sin(t * TAU * 3.5 + j * 1.2) * 7
+			segs[j].position = pos + perp * wave
+			segs[j].rotation = dir.angle() + wave * 0.03
+			segs[j].modulate.a = 0.55 * (1.0 - t * 0.3)
+	, 0.0, 1.0, duration)
+
+	await fly_tw.finished
+
+	# 终点水花绽放
+	for i in range(12):
+		var splash = _make_rect(Color(0.3, 0.6, 1.0, 0.5), Vector2(randf_range(2, 4), randf_range(2, 4)))
+		splash.position = end_pos
+		get_parent().add_child(splash)
+		var st := create_tween().set_parallel(true)
+		st.tween_property(splash, "position", end_pos + Vector2.RIGHT.rotated(randf_range(0, TAU)) * randf_range(8, 30), 0.2)
+		st.tween_property(splash, "modulate:a", 0.0, 0.2)
+		st.tween_callback(splash.queue_free)
+
+	for s in segs:
+		if is_instance_valid(s): s.queue_free()
+
+	_hit_line(position, end_pos, 12, 45)
+	# 击退沿途敌人
+	for enemy in get_tree().get_nodes_in_group("enemy"):
+		if enemy is Node2D:
+			var to_enemy = enemy.global_position - position
+			var proj = to_enemy.dot(dir)
+			if proj > 0 and proj < 300 and to_enemy.length() < 100:
+				enemy.global_position += dir * 40
 
 
 func _spell_huo() -> void:
-	var ball = _make_rect(Color(1.0, 0.4, 0.1), Vector2(18, 18))
-	ball.position = position
-	get_parent().add_child(ball)
+	## 火弹术 — 火球飞行 + 火焰外壳摇曳 + 爆炸特效
 	var dir = (mouse_target - position).normalized()
-	var t := create_tween()
-	t.tween_property(ball, "position", position + dir * 350, 0.5)
-	t.tween_callback(func():
-		_explosion(ball.position, 60, 20, Color(1.0, 0.5, 0.1))
-		ball.queue_free()
-	)
+	var end_pos = position + dir * 350
+	var duration = 0.4
+
+	# 火球核心（炽白）
+	var core_size = Vector2(10, 10)
+	var core = _make_rect(Color(1.0, 0.95, 0.5, 0.9), core_size)
+	core.position = position - core_size * 0.5
+	get_parent().add_child(core)
+	_pulse(core, 0.85, 1.15, 0.15)
+
+	# 火焰外壳 — 舌状火焰片环绕核心，模拟燃烧的火焰
+	var flame_count = 10
+	var flames: Array[ColorRect] = []
+	for i in range(flame_count):
+		var w = 3 + randi() % 3
+		var h = 10 + randi() % 8
+		var f = _make_rect(Color(1.0, 0.35 + randf() * 0.25, 0.05, 0.5), Vector2(w, h))
+		f.pivot_offset = Vector2(w / 2.0, h)  # 底部中心为轴心
+		f.position = position - Vector2(w / 2.0, h)
+		get_parent().add_child(f)
+		flames.append(f)
+
+	# 拖尾粒子
+	for i in range(5):
+		var tr = _make_rect(Color(1.0, 0.5, 0.1, 0.25), Vector2(5, 5))
+		tr.position = position - Vector2(2.5, 2.5)
+		get_parent().add_child(tr)
+		var tt := create_tween()
+		tt.tween_interval(i * 0.05)
+		tt.tween_method(func(p: float):
+			tr.position = position.lerp(end_pos, p) - Vector2(2.5, 2.5)
+			tr.modulate.a = 0.25 * (1.0 - p)
+		, 0.0, 1.0, duration - i * 0.05)
+		tt.tween_callback(tr.queue_free)
+
+	# 飞行 — 核心+火焰同步飞向目标
+	var fly_tw := create_tween().set_parallel(true)
+	fly_tw.tween_method(func(p: float):
+		var ball_pos = position.lerp(end_pos, p)
+		core.position = ball_pos - core_size * 0.5
+
+		for j in range(flames.size()):
+			var f = flames[j]
+			var a = j * TAU / flames.size()
+			f.position = ball_pos - f.pivot_offset + Vector2.RIGHT.rotated(a) * 3
+			f.rotation = a + sin(p * TAU * 4 + j * 1.5) * 0.12
+			f.scale.y = 0.8 + sin(p * TAU * 5 + j * 2.0) * 0.2
+	, 0.0, 1.0, duration)
+
+	await fly_tw.finished
+
+	# 爆炸
+	_fire_explosion(end_pos, 60, 20)
+
+	# 清理
+	core.queue_free()
+	for f in flames:
+		if is_instance_valid(f): f.queue_free()
 
 
 func _spell_tu() -> void:
@@ -405,36 +568,264 @@ func _spell_aa_jin() -> void:
 	)
 
 func _spell_aa_mu() -> void:
-	var zone = _make_rect(Color(0.2, 0.8, 0.3, 0.4), Vector2(160, 160))
-	zone.position = mouse_target
-	get_parent().add_child(zone)
-	_pulse(zone, 0.7, 1.3, 0.25)
-	_repeat_damage(zone, 0.6, 12, 30, 3.5)
+	## 腐毒瘴 — 投掷毒种，绽放为剧毒领域
+	var target = mouse_target
+	var radius = 80.0
+
+	# 毒种飞向目标
+	var seed = _make_rect(Color(0.3, 0.6, 0.15), Vector2(8, 8))
+	seed.position = position
+	get_parent().add_child(seed)
+	var fly_tw := create_tween()
+	fly_tw.tween_property(seed, "position", target, 0.3).set_ease(Tween.EASE_OUT)
+	await fly_tw.finished
+	seed.queue_free()
+
+	var center = target
+
+	# 落地爆开 — 小范围毒雾扩散
+	for _i in range(8):
+		var puff = _make_rect(
+			Color(0.25 + randf() * 0.15, 0.55 + randf() * 0.2, 0.15, 0.55),
+			Vector2(randf_range(3, 6), randf_range(3, 6))
+		)
+		puff.position = center
+		get_parent().add_child(puff)
+		var pt := create_tween().set_parallel(true)
+		pt.tween_property(puff, "position", center + Vector2.RIGHT.rotated(randf_range(0, TAU)) * randf_range(15, 40), 0.3)
+		pt.tween_property(puff, "modulate:a", 0.0, 0.3)
+		pt.tween_callback(puff.queue_free)
+
+	# 毒域地面（从种子大小绽放展开）
+	var mist = _make_rect(Color(0.25, 0.6, 0.2, 0.3), Vector2(radius * 2, radius * 2))
+	mist.position = center
+	mist.scale = Vector2(0.1, 0.1)
+	get_parent().add_child(mist)
+	var grow_tw := create_tween()
+	grow_tw.tween_property(mist, "scale", Vector2(1.0, 1.0), 0.4).set_ease(Tween.EASE_OUT)
+	grow_tw.tween_callback(func():
+		_pulse(mist, 0.85, 1.15, 0.5)
+	)
+
+	# 旋转毒圈（随地面一同绽开）
+	var ring_segs: Array[ColorRect] = []
+	for i in range(12):
+		var seg = _make_rect(Color(0.3, 0.7, 0.2, 0.45), Vector2(4, 6))
+		seg.scale = Vector2(0.1, 0.1)
+		get_parent().add_child(seg)
+		ring_segs.append(seg)
+	for seg in ring_segs:
+		var sg := create_tween()
+		sg.tween_property(seg, "scale", Vector2(1.0, 1.0), 0.4).set_ease(Tween.EASE_OUT)
+
+	await get_tree().create_timer(0.4).timeout
+
+	# 毒圈旋转
+	var ring_tw := create_tween().set_loops(128)
+	ring_tw.tween_method(func(angle: float):
+		for j in range(ring_segs.size()):
+			var a = angle + j * TAU / ring_segs.size()
+			ring_segs[j].position = center + Vector2.RIGHT.rotated(a) * radius
+			ring_segs[j].rotation = a
+	, 0.0, TAU, 2.5)
+
+	# 毒泡升腾
+	for i in range(10):
+		var bubble = _make_rect(
+			Color(0.2 + randf() * 0.2, 0.5 + randf() * 0.3, 0.2, 0.5),
+			Vector2(randf_range(4, 7), randf_range(4, 7))
+		)
+		var a = randf_range(0, TAU)
+		var r = randf_range(0, radius * 0.6)
+		bubble.position = center + Vector2.RIGHT.rotated(a) * r
+		get_parent().add_child(bubble)
+		var bt := create_tween()
+		bt.tween_interval(i * 0.12)
+		bt.tween_callback(func(b=bubble):
+			var mt := create_tween().set_parallel(true)
+			mt.tween_property(b, "position", b.position + Vector2(randf_range(-10, 10), -randf_range(25, 50)), 1.0)
+			mt.tween_property(b, "scale", Vector2(1.4, 1.4), 0.6)
+			mt.tween_property(b, "modulate:a", 0.0, 0.4).set_delay(0.6)
+			mt.tween_callback(b.queue_free)
+		)
+
+	_repeat_damage_at(center, 0.6, 12, 30, 3.0)
+
+	# 清理
+	var cleanup := Timer.new()
+	cleanup.wait_time = 3.5
+	cleanup.one_shot = true
+	cleanup.autostart = true
+	add_child(cleanup)
+	cleanup.timeout.connect(func():
+		ring_tw.kill()
+		for s in ring_segs:
+			if is_instance_valid(s):
+				s.queue_free()
+		if is_instance_valid(mist):
+			mist.queue_free()
+		cleanup.queue_free()
+	)
 
 
 func _spell_aa_shui() -> void:
-	var beam = _make_rect(Color(0.2, 0.4, 0.9, 0.7), Vector2(48, 350))
-	beam.position = position
-	beam.rotation = (mouse_target - position).angle()
-	get_parent().add_child(beam)
-	var end = position + (mouse_target - position).normalized() * 350
-	var t := create_tween()
-	t.tween_property(beam, "position", end, 0.18)
-	t.tween_callback(beam.queue_free)
-	_hit_line(position, end, 15, 40)
+	## 冰潮 — 冰晶沿路径刺出，冻结地面 + 持续减速区域
+	var dir = (mouse_target - position).normalized()
+	var perp = Vector2.RIGHT.rotated(dir.angle() + PI / 2)
+	var end_pos = position + dir * 250
+	var path_len = position.distance_to(end_pos)
+
+	# 地面冰层（分段铺设，沿方向旋转）
+	var ground_tiles: Array[ColorRect] = []
+	var tile_count = 10
+	var tile_h = path_len / tile_count + 4
+	for i in range(tile_count):
+		var t = float(i) / (tile_count - 1)
+		var pos = position.lerp(end_pos, t)
+		var tile = _make_rect(Color(0.3, 0.6, 0.9, 0.2), Vector2(60, tile_h))
+		tile.pivot_offset = Vector2(30, tile_h / 2)
+		tile.position = pos - Vector2(30, tile_h / 2)
+		tile.rotation = dir.angle()
+		tile.scale = Vector2(0, 1)
+		get_parent().add_child(tile)
+		ground_tiles.append(tile)
+
+	# 冰层生长动画
+	for i in range(ground_tiles.size()):
+		var gt := create_tween()
+		gt.tween_interval(i * 0.03)
+		gt.tween_property(ground_tiles[i], "scale", Vector2(1, 1), 0.1).set_ease(Tween.EASE_OUT)
+
+	# 冰晶依次刺出
+	var crystal_count = 10
+	var crystals: Array[ColorRect] = []
+	for i in range(crystal_count):
+		var t = float(i) / (crystal_count - 1)
+		var pos = position.lerp(end_pos, t)
+		var side = perp * randf_range(-15, 15)
+		var h = 10 + randi() % 16
+		var w = 4
+		var c = _make_rect(Color(0.35 + randf() * 0.15, 0.7 + randf() * 0.1, 0.95, 0.7), Vector2(w, h))
+		c.pivot_offset = Vector2(w / 2, h)
+		c.position = pos + side - Vector2(w / 2, h)
+		c.scale = Vector2(0, 0)
+		get_parent().add_child(c)
+		crystals.append(c)
+
+		# 延迟依次刺出
+		var ct := create_tween()
+		ct.tween_interval(i * 0.06)
+		ct.tween_property(c, "scale", Vector2(1, 1), 0.1).set_ease(Tween.EASE_OUT)
+
+	# 冰晶碎裂粒子（在终点区域溅射）
+	var shards: Array[ColorRect] = []
+	for i in range(8):
+		var s = _make_rect(Color(0.4, 0.75, 1.0, 0.5), Vector2(randf_range(2, 4), randf_range(2, 4)))
+		s.position = end_pos + Vector2(randf_range(-20, 20), randf_range(-20, 20))
+		get_parent().add_child(s)
+		var st := create_tween().set_parallel(true)
+		st.tween_interval(0.3 + randf() * 0.3)
+		st.tween_property(s, "position", s.position + Vector2(randf_range(-15, 15), randf_range(-20, 5)), 0.3)
+		st.tween_property(s, "modulate:a", 0.0, 0.3)
+		st.tween_callback(s.queue_free)
+		shards.append(s)
+
+	_hit_line(position, end_pos, 18, 50)
+
+	# 减速标记 — 冻结光环
+	for enemy in get_tree().get_nodes_in_group("enemy"):
+		if enemy is Node2D:
+			var to_enemy = enemy.global_position - position
+			var proj = to_enemy.dot(dir)
+			if proj > 0 and proj < path_len and (to_enemy - dir * proj).length() < 40:
+				var mark = _make_rect(Color(0.4, 0.8, 1.0, 0.3), Vector2(20, 20))
+				mark.position = enemy.global_position - Vector2(10, 10)
+				get_parent().add_child(mark)
+				_pulse(mark, 0.6, 1.4, 0.3)
+				_cleanup_after(mark, 2.0)
+
+	# 清理
+	await get_tree().create_timer(2.5).timeout
+	for c in crystals:
+		if is_instance_valid(c): c.queue_free()
+	for g in ground_tiles:
+		if is_instance_valid(g): g.queue_free()
 
 
 func _spell_aa_huo() -> void:
-	var ball = _make_rect(Color(1.0, 0.3, 0.05), Vector2(26, 26))
-	ball.position = position
-	get_parent().add_child(ball)
+	## 大火弹 — 巨型火球 + 火焰外壳 + 残留火场
 	var dir = (mouse_target - position).normalized()
-	var t := create_tween()
-	t.tween_property(ball, "position", position + dir * 350, 0.5)
-	t.tween_callback(func():
-		_explosion(ball.position, 90, 30, Color(1.0, 0.4, 0.05))
-		ball.queue_free()
-	)
+	var end_pos = position + dir * 350
+	var duration = 0.5
+
+	# 核心（炽白）
+	var core_size = Vector2(14, 14)
+	var core = _make_rect(Color(1.0, 0.95, 0.4, 1.0), core_size)
+	core.position = position - core_size * 0.5
+	get_parent().add_child(core)
+	_pulse(core, 0.85, 1.15, 0.12)
+
+	# 内焰（橙黄光晕）
+	var inner_size = Vector2(22, 22)
+	var inner = _make_rect(Color(1.0, 0.6, 0.1, 0.7), inner_size)
+	inner.position = position - inner_size * 0.5
+	get_parent().add_child(inner)
+
+	# 火焰外壳 — 更多更大的火焰舌片
+	var flame_count = 14
+	var flames: Array[ColorRect] = []
+	for i in range(flame_count):
+		var w = 3 + randi() % 4
+		var h = 12 + randi() % 10
+		var f = _make_rect(Color(1.0, 0.3 + randf() * 0.25, 0.05, 0.5), Vector2(w, h))
+		f.pivot_offset = Vector2(w / 2.0, h)
+		f.position = position - Vector2(w / 2.0, h)
+		get_parent().add_child(f)
+		flames.append(f)
+
+	# 拖尾
+	for i in range(7):
+		var tr = _make_rect(Color(1.0, 0.5, 0.1, 0.3), Vector2(6, 6))
+		tr.position = position - Vector2(3, 3)
+		get_parent().add_child(tr)
+		var tt := create_tween()
+		tt.tween_interval(i * 0.04)
+		tt.tween_method(func(p: float):
+			tr.position = position.lerp(end_pos, p) - Vector2(3, 3)
+			tr.modulate.a = 0.3 * (1.0 - p)
+		, 0.0, 1.0, duration - i * 0.04)
+		tt.tween_callback(tr.queue_free)
+
+	var fly_tw := create_tween().set_parallel(true)
+	fly_tw.tween_method(func(p: float):
+		var ball_pos = position.lerp(end_pos, p)
+		core.position = ball_pos - core_size * 0.5
+		inner.position = ball_pos - inner_size * 0.5
+
+		for j in range(flames.size()):
+			var f = flames[j]
+			var a = j * TAU / flames.size()
+			f.position = ball_pos - f.pivot_offset + Vector2.RIGHT.rotated(a) * 4
+			f.rotation = a + sin(p * TAU * 3.5 + j * 1.3) * 0.15
+			f.scale.y = 0.75 + sin(p * TAU * 4.5 + j * 1.8) * 0.25
+	, 0.0, 1.0, duration)
+
+	await fly_tw.finished
+
+	# 爆炸 + 残留火场
+	_fire_explosion(end_pos, 90, 30)
+
+	# 地面残留燃烧
+	var burn = _make_rect(Color(1.0, 0.3, 0.02, 0.2), Vector2(50, 50))
+	burn.position = end_pos - Vector2(25, 25)
+	get_parent().add_child(burn)
+	_pulse(burn, 0.7, 1.3, 0.6)
+	_cleanup_after(burn, 1.5)
+
+	core.queue_free()
+	inner.queue_free()
+	for f in flames:
+		if is_instance_valid(f): f.queue_free()
 
 
 func _spell_aa_tu() -> void:
@@ -459,7 +850,7 @@ func _spell_ab_jin_huo() -> void:
 	tornado.position = position
 	tornado.rotation = (mouse_target - position).angle()
 	get_parent().add_child(tornado)
-	var rot_tw := create_tween().set_loops()
+	var rot_tw := create_tween().set_loops(128)
 	rot_tw.tween_property(tornado, "rotation", tornado.rotation + PI * 2, 0.4)
 	var dir = (mouse_target - position).normalized()
 	var end = position + dir * 300
@@ -509,7 +900,7 @@ func _spell_ab_jin_tu() -> void:
 		var grain = _make_rect(Color(0.75, 0.65, 0.35, 0.6), Vector2(4, 4))
 		grain.position = storm.position + Vector2(randf_range(-60, 60), randf_range(-60, 60))
 		get_parent().add_child(grain)
-		var gt := create_tween().set_loops()
+		var gt := create_tween().set_loops(128)
 		gt.tween_property(grain, "position", grain.position + Vector2(randf_range(-30, 30), randf_range(-30, 30)), 0.5 + randf() * 0.5)
 		gt.tween_property(grain, "position", grain.position, 0.5 + randf() * 0.5)
 		_cleanup_after(grain, 3.0)
@@ -558,7 +949,7 @@ func _spell_ab_jin_mu() -> void:
 		leaf.position = position + Vector2(i - 2, i - 2) * 10
 		leaf.rotation = dir.angle() + (i - 2) * 0.2
 		get_parent().add_child(leaf)
-		var rot := create_tween().set_loops()
+		var rot := create_tween().set_loops(128)
 		rot.tween_property(leaf, "rotation", leaf.rotation + PI * 2, 0.3)
 		var t := create_tween()
 		t.tween_property(leaf, "position", leaf.position + dir * 400, 0.35)
@@ -705,72 +1096,361 @@ func _spell_aaa_jin() -> void:
 
 
 func _spell_aaa_mu() -> void:
-	## 薇拉娜的凋零之种 — 向所有敌人植入毒种，死亡传染
-	var enemies = get_tree().get_nodes_in_group("enemy")
-	for enemy in enemies:
+	## 薇拉娜的凋零之种 — 对最近目标植入寄生种子，死亡绽放剧毒领域
+
+	# 找最近敌人
+	var target: Node2D = null
+	var closest_dist = INF
+	for enemy in get_tree().get_nodes_in_group("enemy"):
 		if enemy is Node2D:
-			var seed_marker = _make_rect(Color(0.2, 0.9, 0.1, 0.8), Vector2(12, 12))
-			seed_marker.position = enemy.global_position + Vector2(0, -20)
-			get_parent().add_child(seed_marker)
-			# 脉冲标记
-			_pulse(seed_marker, 0.5, 1.5, 0.3)
-			# 持续伤害
-			_repeat_damage_at(enemy.global_position, 0.8, 10, 30, 4.0)
+			var d = enemy.global_position.distance_to(mouse_target)
+			if d < closest_dist:
+				closest_dist = d
+				target = enemy
+	if not target:
+		return
+
+	# 种子飞向目标
+	var seed = _make_rect(Color(0.25, 0.55, 0.1, 0.9), Vector2(8, 8))
+	seed.position = position
+	get_parent().add_child(seed)
+	var fly_tw := create_tween()
+	fly_tw.tween_property(seed, "position", target.global_position + Vector2(0, -24), 0.25).set_ease(Tween.EASE_OUT)
+	await fly_tw.finished
+	seed.queue_free()
+
+	# 附着标记
+	var marker = _make_rect(Color(0.2, 0.8, 0.15, 0.85), Vector2(10, 10))
+	get_parent().add_child(marker)
+	_pulse(marker, 0.6, 1.4, 0.5)
+
+	# 缠绕藤蔓
+	var vines: Array[ColorRect] = []
+	for i in range(6):
+		var vine = _make_rect(Color(0.15, 0.6, 0.1, 0.6), Vector2(2, 6))
+		get_parent().add_child(vine)
+		vines.append(vine)
+
+	var vines_tw := create_tween().set_loops(128)
+	vines_tw.tween_method(func(angle: float):
+		if not is_instance_valid(target):
+			return
+		var base = target.global_position + Vector2(0, -20)
+		marker.position = base
+		for j in range(vines.size()):
+			var a = angle + j * TAU / vines.size()
+			vines[j].position = base + Vector2.RIGHT.rotated(a) * 14
+			vines[j].rotation = a
+	, 0.0, TAU, 1.5)
+
+	# DOT + 死亡检测
+	var dot_timer := Timer.new()
+	dot_timer.wait_time = 0.5
+	dot_timer.autostart = true
+	add_child(dot_timer)
+
+	var dot_elapsed = 0.0
+	dot_timer.timeout.connect(func():
+		dot_elapsed += dot_timer.wait_time
+
+		if not is_instance_valid(target) or not target.is_in_group("enemy"):
+			# 目标死亡 → 绽放毒域
+			dot_timer.queue_free()
+			var death_pos = target.global_position if is_instance_valid(target) else marker.position
+			_spawn_poison_zone(death_pos)
+
+			vines_tw.kill()
+			for v in vines:
+				if is_instance_valid(v): v.queue_free()
+			if is_instance_valid(marker): marker.queue_free()
+			return
+
+		if dot_elapsed > 5.0:
+			# 到期未死亡
+			dot_timer.queue_free()
+			vines_tw.kill()
+			for v in vines:
+				if is_instance_valid(v): v.queue_free()
+			if is_instance_valid(marker): marker.queue_free()
+			return
+
+		target.take_damage(15)
+	)
 
 
 func _spell_aaa_shui() -> void:
-	## 玛洛琳的深渊之喉 — 漩涡拖拽敌人向中心
-	var vortex_center = mouse_target
-	var vortex = _make_rect(Color(0.1, 0.3, 0.8, 0.4), Vector2(160, 160))
-	vortex.position = vortex_center
-	get_parent().add_child(vortex)
-	_pulse(vortex, 0.8, 1.2, 0.2)
+	## 玛洛琳的深渊之喉 — 多层漩涡 + 螺旋牵引 + 波纹扩散
+	var center = mouse_target
+	var max_radius = 100
 
-	# 拖拽敌人
-	for i in range(8):
-		await get_tree().create_timer(0.2).timeout
+	# 深渊洞眼 — 多层同心圆向心递减（取代方框）
+	var hole_layers = [
+		{size = 55, alpha = 0.2, color = Color(0.15, 0.3, 0.7, 1.0)},
+		{size = 40, alpha = 0.3, color = Color(0.1, 0.2, 0.55, 1.0)},
+		{size = 28, alpha = 0.45, color = Color(0.07, 0.12, 0.4, 1.0)},
+		{size = 18, alpha = 0.6, color = Color(0.04, 0.08, 0.28, 1.0)},
+		{size = 10, alpha = 0.75, color = Color(0.02, 0.04, 0.18, 1.0)},
+		{size = 4,  alpha = 0.9, color = Color(0.0, 0.02, 0.08, 1.0)},
+	]
+	var hole_rects: Array[ColorRect] = []
+	for hl in hole_layers:
+		var r = _make_rect(Color(hl.color.r, hl.color.g, hl.color.b, hl.alpha), Vector2(hl.size, hl.size))
+		r.position = center - Vector2(hl.size, hl.size) * 0.5
+		get_parent().add_child(r)
+		hole_rects.append(r)
+
+	# 深渊边缘亮环（漩涡口部高亮脉动）
+	var rim = _make_rect(Color(0.3, 0.7, 1.0, 0.35), Vector2(110, 110))
+	rim.position = center - Vector2(55, 55)
+	get_parent().add_child(rim)
+	var rim_tw := create_tween().set_loops(128).set_parallel(true)
+	rim_tw.tween_property(rim, "modulate:a", 0.15, 0.6)
+	rim_tw.tween_property(rim, "modulate:a", 0.35, 0.6)
+	var rim_pulse := create_tween().set_loops(128)
+	rim_pulse.tween_method(func(s: float): rim.scale = Vector2(s, s), 1.0, 1.08, 0.8)
+	rim_pulse.tween_method(func(s: float): rim.scale = Vector2(s, s), 1.08, 1.0, 0.8)
+
+	# 牵引粒子（沿表面流入中心，强化漩涡吸入感）
+	var pull_particles: Array[ColorRect] = []
+	for i in range(6):
+		var p = _make_rect(Color(0.4, 0.8, 1.0, 0.6), Vector2(3, 3))
+		p.position = center
+		get_parent().add_child(p)
+		pull_particles.append(p)
+	var pull_tw := create_tween().set_loops(128)
+	pull_tw.tween_method(func(phase: float):
+		for j in range(pull_particles.size()):
+			var a = phase * TAU + j * TAU / pull_particles.size()
+			var t = fmod(phase * 0.8 + j * 0.07, 1.0)
+			var r = 55 * (1.0 - t)
+			pull_particles[j].position = center + Vector2.RIGHT.rotated(a) * r
+			pull_particles[j].modulate.a = 0.6 * (1.0 - t * 0.8)
+	, 0.0, 1.0, 0.5)
+
+
+	# 旋转水环（3层，不同半径/速度/方向）
+	var ring_configs = [
+		{count = 10, r = 40, speed = 1.2, color = Color(0.2, 0.45, 0.85, 0.4), seg_w = 4, seg_h = 4},
+		{count = 14, r = 65, speed = 1.8, color = Color(0.2, 0.5, 0.9, 0.3), seg_w = 5, seg_h = 5},
+		{count = 18, r = 90, speed = 2.5, color = Color(0.25, 0.55, 0.85, 0.2), seg_w = 6, seg_h = 6},
+	]
+	var ring_tweens: Array[Tween] = []
+	var ring_segs_all: Array[ColorRect] = []
+	for cfg in ring_configs:
+		var segs: Array[ColorRect] = []
+		for i in range(cfg.count):
+			var s = _make_rect(cfg.color, Vector2(cfg.seg_w, cfg.seg_h))
+			s.position = center
+			get_parent().add_child(s)
+			ring_segs_all.append(s)
+			segs.append(s)
+		var rt := create_tween().set_loops(128)
+		rt.tween_method(func(angle: float):
+			for j in range(segs.size()):
+				var a = angle + j * TAU / segs.size()
+				segs[j].position = center + Vector2.RIGHT.rotated(a) * cfg.r
+				segs[j].rotation = a
+		, 0.0, TAU, cfg.speed)
+		ring_tweens.append(rt)
+
+	# 双螺旋手臂（2组×10颗水滴，反向旋转向内卷入）
+	var spiral_drops: Array[ColorRect] = []
+	for i in range(20):
+		var d = _make_rect(Color(0.3, 0.6, 1.0, 0.5), Vector2(3, 3))
+		d.position = center
+		get_parent().add_child(d)
+		spiral_drops.append(d)
+
+	var spiral_tw := create_tween().set_loops(128)
+	spiral_tw.tween_method(func(p: float):
+		for j in range(10):
+			var a1 = p * TAU * 3 + j * TAU / 10
+			var a2 = p * TAU * 3 + j * TAU / 10 + PI
+			var t = fmod(p * 0.6 + j * 0.04, 1.0)
+			var r1 = 95 * (1.0 - t)
+			var r2 = 95 * (1.0 - t)
+			spiral_drops[j].position = center + Vector2.RIGHT.rotated(a1) * r1
+			spiral_drops[j + 10].position = center + Vector2.RIGHT.rotated(a2) * r2
+			var fade = 0.5 * (1.0 - t * 0.7)
+			spiral_drops[j].modulate.a = fade
+			spiral_drops[j + 10].modulate.a = fade
+	, 0.0, 1.0, 0.5)
+
+	# 周期性波纹扩散
+	for i in range(6):
+		await get_tree().create_timer(0.4).timeout
+		var ripple = _make_rect(Color(0.3, 0.6, 0.95, 0.35), Vector2(40, 40))
+		ripple.position = center - Vector2(20, 20)
+		get_parent().add_child(ripple)
+		var rt := create_tween().set_parallel(true)
+		rt.tween_property(ripple, "scale", Vector2(3.5, 3.5), 0.6).set_ease(Tween.EASE_OUT)
+		rt.tween_property(ripple, "modulate:a", 0.0, 0.6)
+		rt.tween_callback(ripple.queue_free)
+
+		# 每次波纹扩散时牵引+伤害
 		for enemy in get_tree().get_nodes_in_group("enemy"):
 			if enemy is Node2D:
-				var dist = enemy.global_position.distance_to(vortex_center)
-				if dist < 120 and dist > 10:
-					var pull = (vortex_center - enemy.global_position).normalized() * 20
+				var dist = enemy.global_position.distance_to(center)
+				if dist < max_radius * 1.4 and dist > 10:
+					var pull = (center - enemy.global_position).normalized() * (18 + (1.0 - dist / (max_radius * 1.4)) * 12)
 					enemy.global_position += pull
-				if dist < 80:
+				if dist < max_radius * 0.8:
 					enemy.take_damage(8)
 
-	_cleanup_after(vortex, 3.0)
+	# 清理
+	for rt in ring_tweens:
+		rt.kill()
+	for seg in ring_segs_all:
+		if is_instance_valid(seg): seg.queue_free()
+	for hr in hole_rects:
+		if is_instance_valid(hr): hr.queue_free()
+	if is_instance_valid(rim):
+		rim_tw.kill()
+		rim_pulse.kill()
+		rim.queue_free()
+	pull_tw.kill()
+	for pp in pull_particles:
+		if is_instance_valid(pp): pp.queue_free()
+	spiral_tw.kill()
 
 
 func _spell_aaa_huo() -> void:
-	## 格鲁夫的阳炎冲击 — 天降火柱，中心击飞
+	## 格鲁夫的阳炎冲击 — 天降光束 → 火球坠落 → 大爆炸火圈 + 震屏
 	var target = mouse_target
 
-	# 预警圈
-	var warn = _make_rect(Color(1.0, 0.3, 0.0, 0.3), Vector2(80, 80))
-	warn.position = target
-	get_parent().add_child(warn)
-	_pulse(warn, 0.5, 1.5, 0.3)
+	# === 阶段1：天降光束预警（多层渐变）===
+	var beam_height = 260
+	var beam_layers: Array[ColorRect] = []
+	var beam_configs = [
+	{width = 12, alpha = 0.2},
+	{width = 8,  alpha = 0.35},
+	{width = 4,  alpha = 0.55},
+	{width = 2,  alpha = 0.7},
+	]
+	for cfg in beam_configs:
+		var w = cfg.width
+		var layer = _make_rect(Color(1.0, 0.8, 0.2, cfg.alpha), Vector2(w, beam_height))
+		layer.position = Vector2(target.x - w / 2, target.y - beam_height)
+		get_parent().add_child(layer)
+		beam_layers.append(layer)
 
-	await get_tree().create_timer(0.6).timeout
-	warn.queue_free()
+	var glow = _make_rect(Color(1.0, 0.5, 0.05, 0.25), Vector2(30, 30))
+	glow.position = target - Vector2(15, 15)
+	get_parent().add_child(glow)
+	_pulse(glow, 0.5, 1.5, 0.2)
 
-	# 火柱
-	var pillar = _make_rect(Color(1.0, 0.2, 0.0, 0.8), Vector2(80, 200))
-	pillar.position = target
-	get_parent().add_child(pillar)
-	pillar.scale = Vector2(0.3, 0.0)
-	var t := create_tween().set_parallel(true)
-	t.tween_property(pillar, "scale", Vector2(1.2, 1.5), 0.3).set_ease(Tween.EASE_OUT)
-	t.tween_property(pillar, "modulate:a", 0.0, 0.5).set_delay(0.2)
-	t.chain().tween_callback(pillar.queue_free)
+	await get_tree().create_timer(0.5).timeout
 
-	_damage_in_circle(target, 40, 60)
-	# 击飞中心敌人
+	# === 阶段2：火球从天而降 ===
+	var fall_start = Vector2(target.x, target.y - beam_height)
+
+	# 下坠火球核心
+	var core_size = Vector2(20, 20)
+	var falling_core = _make_rect(Color(1.0, 0.95, 0.4, 1.0), core_size)
+	falling_core.position = fall_start - core_size * 0.5
+	get_parent().add_child(falling_core)
+
+	# 下坠火焰外壳
+	var fall_flames: Array[ColorRect] = []
+	for i in range(12):
+		var w = 4 + randi() % 3
+		var h = 14 + randi() % 8
+		var f = _make_rect(Color(1.0, 0.35 + randf() * 0.25, 0.05, 0.55), Vector2(w, h))
+		f.pivot_offset = Vector2(w / 2.0, h)
+		f.position = fall_start - Vector2(w / 2.0, h)
+		get_parent().add_child(f)
+		fall_flames.append(f)
+
+	var fall_tw := create_tween().set_parallel(true)
+	fall_tw.tween_method(func(p: float):
+		p = p * p  # 加速坠落
+		var pos = fall_start.lerp(target, p)
+		falling_core.position = pos - core_size * 0.5
+		for j in range(fall_flames.size()):
+			var f = fall_flames[j]
+			var a = j * TAU / fall_flames.size()
+			f.position = pos - f.pivot_offset + Vector2.RIGHT.rotated(a) * 6
+			f.rotation = a + sin(p * TAU * 6 + j * 1.5) * 0.2
+			f.scale.y = 0.7 + sin(p * TAU * 8 + j * 2.0) * 0.3
+	, 0.0, 1.0, 0.3).set_ease(Tween.EASE_IN)
+
+	await fall_tw.finished
+
+	# 清理坠落火球
+	falling_core.queue_free()
+	for f in fall_flames:
+		if is_instance_valid(f): f.queue_free()
+		for b in beam_layers:
+			if is_instance_valid(b): b.queue_free()
+	glow.queue_free()
+
+	# === 阶段3：大爆炸 ===
+	# 闪白
+	var flash = _make_rect(Color(1.0, 1.0, 0.9, 0.9), Vector2(100, 100))
+	flash.position = target - Vector2(50, 50)
+	get_parent().add_child(flash)
+	var fl := create_tween().set_parallel(true)
+	fl.tween_property(flash, "scale", Vector2(3.0, 3.0), 0.15)
+	fl.tween_property(flash, "modulate:a", 0.0, 0.15)
+	fl.tween_callback(flash.queue_free)
+
+	# 大火圈（主环，扩展最大）
+	var ring1 = _make_rect(Color(1.0, 0.35, 0.02, 0.65), Vector2(150, 150))
+	ring1.position = target - Vector2(75, 75)
+	ring1.rotation = 0.0
+	get_parent().add_child(ring1)
+	var r1t := create_tween().set_parallel(true)
+	r1t.tween_property(ring1, "scale", Vector2(2.2, 2.2), 0.35).set_ease(Tween.EASE_OUT)
+	r1t.tween_property(ring1, "modulate:a", 0.0, 0.35)
+	r1t.tween_callback(ring1.queue_free)
+
+	# 第二火圈（稍小，延迟，旋转爆炸感）
+	var ring2 = _make_rect(Color(1.0, 0.65, 0.08, 0.5), Vector2(120, 120))
+	ring2.position = target - Vector2(60, 60)
+	ring2.rotation = 0.0
+	get_parent().add_child(ring2)
+	var r2t := create_tween().set_parallel(true)
+	r2t.tween_interval(0.05)
+	r2t.tween_property(ring2, "scale", Vector2(2.8, 2.8), 0.4).set_ease(Tween.EASE_OUT)
+	r2t.tween_property(ring2, "rotation", PI / 4, 0.4)
+	r2t.tween_property(ring2, "modulate:a", 0.0, 0.4)
+	r2t.tween_callback(ring2.queue_free)
+
+	# 第三圈（淡色外层波）
+	var ring3 = _make_rect(Color(1.0, 0.8, 0.3, 0.25), Vector2(100, 100))
+	ring3.position = target - Vector2(50, 50)
+	get_parent().add_child(ring3)
+	var r3t := create_tween().set_parallel(true)
+	r3t.tween_interval(0.1)
+	r3t.tween_property(ring3, "scale", Vector2(3.5, 3.5), 0.5).set_ease(Tween.EASE_OUT)
+	r3t.tween_property(ring3, "modulate:a", 0.0, 0.5)
+	r3t.tween_callback(ring3.queue_free)
+
+	# 飞溅余烬
+	for i in range(24):
+		var ember = _make_rect(
+			Color(1.0, 0.3 + randf() * 0.5, 0.05, 0.8),
+			Vector2(randf_range(2, 5), randf_range(2, 5))
+		)
+		ember.position = target - Vector2(2, 2)
+		get_parent().add_child(ember)
+		var a = randf_range(0, TAU)
+		var d = randf_range(40, 140)
+		var dur = 0.3 + randf() * 0.3
+		var et := create_tween().set_parallel(true)
+		et.tween_property(ember, "position", target + Vector2.RIGHT.rotated(a) * d - Vector2(2, 2), dur).set_ease(Tween.EASE_OUT)
+		et.tween_property(ember, "modulate:a", 0.0, dur)
+		et.tween_callback(ember.queue_free)
+
+	# 屏幕震动
+	_screen_shake(14.0, 0.8)
+
+	_damage_in_circle(target, 50, 60)
 	for enemy in get_tree().get_nodes_in_group("enemy"):
-		if enemy is Node2D and enemy.global_position.distance_to(target) < 30:
-			var knock = (enemy.global_position - target).normalized() * 100
+		if enemy is Node2D and enemy.global_position.distance_to(target) < 35:
+			var knock = (enemy.global_position - target).normalized() * 120
 			if knock == Vector2.ZERO:
-				knock = Vector2.UP * 100
+				knock = Vector2.UP * 120
 			enemy.global_position += knock
 
 
@@ -1075,8 +1755,46 @@ func _explosion(at: Vector2, radius: float, damage: float, color: Color) -> void
 	_damage_in_circle(at, radius, damage)
 
 
+func _fire_explosion(at: Vector2, radius: float, damage: float) -> void:
+	## 火焰爆炸 — 闪白 + 扩散环 + 散射火花 + 范围伤害
+	# 闪白（瞬间爆闪）
+	var flash = _make_rect(Color(1.0, 1.0, 0.8, 0.7), Vector2(radius * 2, radius * 2))
+	flash.position = at - Vector2(radius, radius)
+	get_parent().add_child(flash)
+	var fl := create_tween().set_parallel(true)
+	fl.tween_property(flash, "scale", Vector2(1.5, 1.5), 0.1)
+	fl.tween_property(flash, "modulate:a", 0.0, 0.1)
+	fl.tween_callback(flash.queue_free)
+
+	# 扩散火环
+	var ring = _make_rect(Color(1.0, 0.5, 0.05, 0.55), Vector2(radius * 2, radius * 2))
+	ring.position = at - Vector2(radius, radius)
+	get_parent().add_child(ring)
+	var t := create_tween().set_parallel(true)
+	t.tween_property(ring, "scale", Vector2(1.6, 1.6), 0.25)
+	t.tween_property(ring, "modulate:a", 0.0, 0.3)
+	t.tween_callback(ring.queue_free)
+
+	# 散射火花
+	for i in range(16):
+		var spark = _make_rect(
+			Color(1.0, 0.4 + randf() * 0.4, 0.05, 0.7),
+			Vector2(randf_range(2, 4), randf_range(2, 4))
+		)
+		spark.position = at - Vector2(2, 2)
+		get_parent().add_child(spark)
+		var a = i * TAU / 16 + randf_range(-0.12, 0.12)
+		var d = randf_range(radius * 0.4, radius * 0.9)
+		var st := create_tween().set_parallel(true)
+		st.tween_property(spark, "position", at + Vector2.RIGHT.rotated(a) * d - Vector2(2, 2), 0.2 + randf() * 0.1)
+		st.tween_property(spark, "modulate:a", 0.0, 0.2 + randf() * 0.1)
+		st.tween_callback(spark.queue_free)
+
+	_damage_in_circle(at, radius, damage)
+
+
 func _pulse(node: Control, lo: float, hi: float, duration: float) -> void:
-	var t := create_tween().set_loops()
+	var t := create_tween().set_loops(128)
 	t.tween_property(node, "scale", Vector2(hi, hi), duration).from(Vector2(lo, lo))
 	t.tween_property(node, "scale", Vector2(lo, lo), duration)
 
@@ -1113,6 +1831,91 @@ func _repeat_damage_at(pos: Vector2, interval: float, dmg: float, radius: float,
 	_repeat_damage(dummy, interval, dmg, radius, total)
 
 
+func _spawn_poison_zone(pos: Vector2, radius: float = 100.0) -> void:
+	## 生成毒域（腐毒瘴/凋零之种绽放），包含扩散毒雾、旋转毒圈、毒泡升腾和周期性伤害
+	# 落地爆开
+	for _i in range(8):
+		var puff = _make_rect(
+			Color(0.25 + randf() * 0.15, 0.55 + randf() * 0.2, 0.15, 0.55),
+			Vector2(randf_range(3, 6), randf_range(3, 6))
+		)
+		puff.position = pos
+		get_parent().add_child(puff)
+		var pt := create_tween().set_parallel(true)
+		pt.tween_property(puff, "position", pos + Vector2.RIGHT.rotated(randf_range(0, TAU)) * randf_range(15, 40), 0.3)
+		pt.tween_property(puff, "modulate:a", 0.0, 0.3)
+		pt.tween_callback(puff.queue_free)
+
+	# 毒雾地面（从中心扩散展开）
+	var mist = _make_rect(Color(0.25, 0.6, 0.2, 0.3), Vector2(radius * 2, radius * 2))
+	mist.position = pos
+	mist.scale = Vector2(0.1, 0.1)
+	get_parent().add_child(mist)
+	var grow_tw := create_tween()
+	grow_tw.tween_property(mist, "scale", Vector2(1.0, 1.0), 0.4).set_ease(Tween.EASE_OUT)
+	grow_tw.tween_callback(func():
+		_pulse(mist, 0.85, 1.15, 0.5)
+	)
+
+	# 旋转毒圈
+	var ring_segs: Array[ColorRect] = []
+	for i in range(12):
+		var seg = _make_rect(Color(0.3, 0.7, 0.2, 0.45), Vector2(4, 6))
+		seg.scale = Vector2(0.1, 0.1)
+		get_parent().add_child(seg)
+		ring_segs.append(seg)
+	for seg in ring_segs:
+		var sg := create_tween()
+		sg.tween_property(seg, "scale", Vector2(1.0, 1.0), 0.4).set_ease(Tween.EASE_OUT)
+
+	var ring_tw := create_tween().set_loops(128)
+	ring_tw.tween_method(func(angle: float):
+		for j in range(ring_segs.size()):
+			var a = angle + j * TAU / ring_segs.size()
+			ring_segs[j].position = pos + Vector2.RIGHT.rotated(a) * radius
+			ring_segs[j].rotation = a
+	, 0.0, TAU, 2.5)
+
+	# 毒泡升腾
+	for i in range(10):
+		var bubble = _make_rect(
+			Color(0.2 + randf() * 0.2, 0.5 + randf() * 0.3, 0.2, 0.5),
+			Vector2(randf_range(4, 7), randf_range(4, 7))
+		)
+		var a = randf_range(0, TAU)
+		var r = randf_range(0, radius * 0.6)
+		bubble.position = pos + Vector2.RIGHT.rotated(a) * r
+		get_parent().add_child(bubble)
+		var bt := create_tween()
+		bt.tween_interval(i * 0.12)
+		bt.tween_callback(func(b=bubble):
+			var mt := create_tween().set_parallel(true)
+			mt.tween_property(b, "position", b.position + Vector2(randf_range(-10, 10), -randf_range(25, 50)), 1.0)
+			mt.tween_property(b, "scale", Vector2(1.4, 1.4), 0.6)
+			mt.tween_property(b, "modulate:a", 0.0, 0.4).set_delay(0.6)
+			mt.tween_callback(b.queue_free)
+		)
+
+	# 周期性伤害
+	_repeat_damage_at(pos, 0.6, 12, radius * 0.6, 3.0)
+
+	# 清理
+	var cleanup := Timer.new()
+	cleanup.wait_time = 3.5
+	cleanup.one_shot = true
+	cleanup.autostart = true
+	add_child(cleanup)
+	cleanup.timeout.connect(func():
+		ring_tw.kill()
+		for s in ring_segs:
+			if is_instance_valid(s):
+				s.queue_free()
+		if is_instance_valid(mist):
+			mist.queue_free()
+		cleanup.queue_free()
+	)
+
+
 func _damage_in_circle(at: Vector2, radius: float, damage: float) -> void:
 	for enemy in get_tree().get_nodes_in_group("enemy"):
 		if enemy is Node2D and enemy.global_position.distance_to(at) < radius:
@@ -1145,6 +1948,31 @@ func _flash_player(color: Color, duration: float) -> void:
 	var t := create_tween()
 	t.tween_property(sprite, "modulate", color, 0.1)
 	t.tween_property(sprite, "modulate", Color.WHITE, duration)
+
+
+func _screen_shake(intensity: float, duration: float) -> void:
+	## 屏幕震动 — 随机偏移 Camera2D，强度衰减至停止
+	var cam: Camera2D = get_viewport().get_camera_2d()
+	if not cam:
+		return
+	var original_offset = cam.offset
+	var start_time = Time.get_ticks_usec()
+
+	var timer := Timer.new()
+	timer.wait_time = 0.016
+	timer.autostart = true
+	add_child(timer)
+	timer.timeout.connect(func():
+		var elapsed = (Time.get_ticks_usec() - start_time) / 1000000.0
+		if elapsed >= duration:
+			timer.stop()
+			timer.queue_free()
+			cam.offset = original_offset
+			return
+		var decay = 1.0 - elapsed / duration
+		var s = intensity * decay
+		cam.offset = original_offset + Vector2(randf_range(-s, s), randf_range(-s, s))
+	)
 func _shoot_projectile() -> void:
 	if not can_shoot:
 		return
