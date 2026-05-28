@@ -31,6 +31,10 @@ desktop.ini
 *.swo
 *~
 
+# 编译产物
+*.exe
+*.console.exe
+
 # 可选：大型资源文件（如果需要可以取消注释）
 # assets/3d/models/
 # assets/2d/sprites/

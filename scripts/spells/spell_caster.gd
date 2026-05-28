@@ -17,10 +17,22 @@ var can_shoot := true
 const SHOOT_COOLDOWN := 0.25
 const SHOOT_DAMAGE := 8.0
 
+# 控制模式
+var control_mode: String = "classic"  # "classic" | "modern"
+
+# 面向方向（现代模式）
+var facing_dir: Vector2 = Vector2.RIGHT
+
+# 现代模式：点选移动 + 键盘状态
+var has_move_target: bool = false
+var move_target: Vector2 = Vector2.ZERO
+var _modern_prev_keys: Dictionary = {}
+
 @onready var element_labels: Array = []
 @onready var cooldown_bar: ColorRect = $HUD/CooldownBar
 @onready var hud: CanvasLayer = $HUD
 var spell_name_hud: Label = null
+var mode_label: Label = null
 
 
 func _ready() -> void:
@@ -34,23 +46,86 @@ func _ready() -> void:
 	spell_name_hud.add_theme_font_size_override("font_size", 16)
 	spell_name_hud.add_theme_color_override("font_color", Color(1, 1, 1, 0.85))
 	hud.add_child(spell_name_hud)
+	# 模式切换提示
+	mode_label = Label.new()
+	mode_label.position = Vector2(20, 50)
+	mode_label.add_theme_font_size_override("font_size", 14)
+	mode_label.add_theme_color_override("font_color", Color(0.8, 0.8, 0.8, 0.7))
+	mode_label.text = "[Tab] 切换模式 — 经典"
+	hud.add_child(mode_label)
 
 
 func _physics_process(_delta: float) -> void:
-	var dir = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var dir: Vector2
+	if control_mode == "classic":
+		dir = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	else:
+		# 现代模式：右键点击移动
+		dir = Vector2.ZERO
+		if Input.is_action_just_pressed("lock_target"):
+			move_target = get_global_mouse_position()
+			has_move_target = true
+		if has_move_target:
+			var diff = move_target - position
+			if diff.length_squared() > 100:
+				dir = diff.normalized()
+			else:
+				has_move_target = false
 	velocity = dir * SPEED
 	move_and_slide()
 	mouse_target = get_global_mouse_position()
 
+	# 跟踪面向方向
+	if dir.length_squared() > 0.01:
+		facing_dir = dir.normalized()
+
+	# 模式切换
+	if Input.is_action_just_pressed("mode_switch"):
+		_toggle_mode()
+
+	if control_mode == "classic":
+		_classic_input()
+	else:
+		_modern_input()
+
+
+func _classic_input() -> void:
 	for i in range(1, 6):
 		if Input.is_action_just_pressed("element_" + str(i)):
 			add_element(i)
 
-		if Input.is_action_just_pressed("cast_q"):
-			cast_spell()
+	if Input.is_action_just_pressed("cast_q"):
+		cast_spell()
 
-		if Input.is_action_just_pressed("cast_spell"):
-			_shoot_projectile()
+	if Input.is_action_just_pressed("cast_spell"):
+		_shoot_projectile()
+
+
+func _modern_input() -> void:
+	# Q/W/E/R/T = 元素 1-5
+	var key_map = {KEY_Q: 1, KEY_W: 2, KEY_E: 3, KEY_R: 4, KEY_T: 5}
+	for keycode in key_map:
+		var now = Input.is_key_pressed(keycode)
+		if now and not _modern_prev_keys.get(keycode, false):
+			add_element(key_map[keycode])
+		_modern_prev_keys[keycode] = now
+
+	# 左键 = 普通攻击
+	if Input.is_action_just_pressed("cast_spell"):
+		_shoot_projectile()
+
+	# 空格 = 施法
+	if Input.is_action_just_pressed("dodge"):
+		cast_spell()
+
+
+func _toggle_mode() -> void:
+	if control_mode == "classic":
+		control_mode = "modern"
+		mode_label.text = "[Tab] 切换模式 — 现代"
+	else:
+		control_mode = "classic"
+		mode_label.text = "[Tab] 切换模式 — 经典"
 
 
 func add_element(e: int) -> void:
@@ -101,23 +176,86 @@ func _cast_single(e: int) -> void:
 
 
 func _spell_jin() -> void:
-	## 风刃术 — 发射一道弧形风刃，高速切割路径上的敌人
-	var blade = _make_rect(Color(0.6, 0.85, 1.0, 0.8), Vector2(60, 8))
-	blade.position = position
-	blade.rotation = (mouse_target - position).angle()
-	get_parent().add_child(blade)
-	# 发光拖尾
-	var trail = _make_rect(Color(0.5, 0.75, 1.0, 0.25), Vector2(70, 16))
-	trail.position = position
-	trail.rotation = blade.rotation
-	get_parent().add_child(trail)
+	## 风刃术 — 凸面朝前的月牙风刃 + 粒子拖尾 + 命中爆发
 	var dir = (mouse_target - position).normalized()
+	var angle = dir.angle()
 	var end_pos = position + dir * 500
-	var t := create_tween()
-	t.tween_property(blade, "position", end_pos, 0.18)
-	t.tween_callback(blade.queue_free)
-	t.parallel().tween_property(trail, "position", end_pos, 0.22)
-	t.parallel().tween_callback(trail.queue_free)
+	var side = Vector2(dir.y, -dir.x)
+
+	# main crescent blade — convex face forward
+	var blade_count = 14
+	var blades: Array[ColorRect] = []
+	for i in range(blade_count):
+		var t = float(i) / (blade_count - 1)
+		var blade_width = (t - 0.5) * 34
+		var forward_curve = sin(t * PI) * 24
+		var thick = 4 + sin(t * PI) * 8
+		var part = _make_rect(
+			Color(0.5 + 0.25 * sin(t * PI), 0.75, 1.0, 0.85 - t * 0.3),
+			Vector2(6, thick)
+		)
+		part.position = position + dir * forward_curve + side * blade_width
+		part.rotation = angle
+		get_parent().add_child(part)
+		blades.append(part)
+
+	# glow layers
+	var glow = _make_rect(Color(0.5, 0.75, 1.0, 0.18), Vector2(72, 22))
+	glow.position = position
+	glow.rotation = angle
+	get_parent().add_child(glow)
+
+	var glow2 = _make_rect(Color(0.4, 0.7, 1.0, 0.10), Vector2(90, 32))
+	glow2.position = position
+	glow2.rotation = angle
+	get_parent().add_child(glow2)
+
+	# trail particles
+	for _i in range(18):
+		var p = _make_rect(
+			Color(0.55, 0.8, 1.0, randf_range(0.3, 0.65)),
+			Vector2(randf_range(2, 5), randf_range(2, 5))
+		)
+		p.position = position - dir * randf_range(5, 55) + side * randf_range(-12, 12)
+		get_parent().add_child(p)
+		var pt := create_tween().set_parallel(true)
+		pt.tween_property(p, "position", p.position + dir * randf_range(250, 550), randf_range(0.12, 0.25))
+		pt.tween_property(p, "modulate:a", 0.0, randf_range(0.15, 0.3))
+		pt.tween_callback(p.queue_free)
+
+	# fly all parts
+	for blade in blades:
+		var bt := create_tween()
+		bt.tween_property(blade, "position", blade.position + dir * 530, 0.16)
+		bt.tween_callback(blade.queue_free)
+
+	for g in [glow, glow2]:
+		var gt := create_tween()
+		gt.tween_property(g, "position", g.position + dir * 530, 0.19)
+		gt.tween_callback(g.queue_free)
+
+	# impact burst
+	var impact_tw := create_tween()
+	impact_tw.tween_interval(0.16)
+	impact_tw.tween_callback(func():
+		for _i in range(12):
+			var spark = _make_rect(Color(0.55, 0.82, 1.0, 0.85), Vector2(3, 3))
+			spark.position = end_pos
+			get_parent().add_child(spark)
+			var sd = Vector2.RIGHT.rotated(randf_range(0, TAU))
+			var st := create_tween().set_parallel(true)
+			st.tween_property(spark, "position", end_pos + sd * randf_range(25, 70), randf_range(0.12, 0.25))
+			st.tween_property(spark, "modulate:a", 0.0, 0.22)
+			st.tween_callback(spark.queue_free)
+		var ring = _make_rect(Color(0.5, 0.78, 1.0, 0.35), Vector2(4, 4))
+		ring.position = end_pos
+		get_parent().add_child(ring)
+		var rt := create_tween().set_parallel(true)
+		rt.tween_property(ring, "scale", Vector2(25, 25), 0.25)
+		rt.tween_property(ring, "modulate:a", 0.0, 0.25)
+		rt.tween_callback(ring.queue_free)
+	)
+
 	_hit_line(position, end_pos, 15, 30)
 
 
@@ -193,19 +331,78 @@ func _cast_double(a: int, b: int) -> void:
 # AA 双同叠加
 
 func _spell_aa_jin() -> void:
-	## 双风刃 — 两道风刃如龙卷般旋转前进
+	## 双风刃 — 两道月牙风刃螺旋公转 + 龙卷拖尾
+	var dir = (mouse_target - position).normalized()
+	var angle = dir.angle()
+	var end_pos = position + dir * 450
+	var side = Vector2(dir.y, -dir.x)
+
 	for i in [-1, 1]:
-		var blade = _make_rect(Color(0.6, 0.85, 1.0, 0.8), Vector2(50, 10))
-		blade.position = position + Vector2(i * 30, 0)
-		blade.rotation = (mouse_target - position).angle()
-		get_parent().add_child(blade)
-		var d = (mouse_target - position).normalized()
-		var rot_tw := create_tween().set_loops()
-		rot_tw.tween_property(blade, "rotation", blade.rotation + i * PI * 2, 0.6)
-		var t := create_tween()
-		t.tween_property(blade, "position", blade.position + d * 450, 0.45)
-		t.tween_callback(blade.queue_free)
-		_hit_line(blade.position, blade.position + d * 450, 13, 40)
+		var blade_center_offset = side * i * 25
+		var blade_parts: Array[ColorRect] = []
+		var part_offsets: Array[Vector2] = []
+		for j in range(10):
+			var t = float(j) / 9
+			var blade_width = (t - 0.5) * 26
+			var forward_curve = sin(t * PI) * 16
+			var thick = 2 + sin(t * PI) * 5
+			var part = _make_rect(
+				Color(0.5 + 0.3 * sin(t * PI), 0.75, 1.0, 0.82 - t * 0.3),
+				Vector2(4, thick)
+			)
+			var local_off = dir * forward_curve + side * blade_width * i
+			part.position = position + blade_center_offset + local_off
+			part.rotation = angle
+			get_parent().add_child(part)
+			blade_parts.append(part)
+			part_offsets.append(local_off)
+
+		for idx in range(blade_parts.size()):
+			var part = blade_parts[idx]
+			var local_offset = part_offsets[idx]
+			var bt := create_tween()
+			bt.tween_method(func(progress):
+				var orbit_angle = progress * i * TAU * 2
+				var rotated = local_offset.rotated(orbit_angle)
+				part.position = position + blade_center_offset + dir * progress * 480 + rotated
+			, 0.0, 1.0, 0.4).set_trans(Tween.TRANS_LINEAR)
+			bt.tween_callback(part.queue_free)
+		_hit_line(blade_parts[0].position, blade_parts[0].position + dir * 480, 13, 40)
+
+	# helix trail particles
+	for _i in range(25):
+		var p = _make_rect(
+			Color(0.5 + randf() * 0.2, 0.75, 1.0, randf_range(0.2, 0.5)),
+			Vector2(randf_range(2, 4), randf_range(2, 4))
+		)
+		p.position = position - dir * randf_range(0, 40) + side * randf_range(-20, 20)
+		get_parent().add_child(p)
+		var pt := create_tween().set_parallel(true)
+		pt.tween_property(p, "position", p.position + dir * randf_range(250, 500), randf_range(0.15, 0.35))
+		pt.tween_property(p, "modulate:a", 0.0, randf_range(0.2, 0.4))
+		pt.tween_callback(p.queue_free)
+
+	# impact burst at end
+	var impact_tw := create_tween()
+	impact_tw.tween_interval(0.4)
+	impact_tw.tween_callback(func():
+		for _i in range(16):
+			var spark = _make_rect(Color(0.55, 0.82, 1.0, 0.85), Vector2(3, 3))
+			spark.position = end_pos
+			get_parent().add_child(spark)
+			var sd = Vector2.RIGHT.rotated(randf_range(0, TAU))
+			var st := create_tween().set_parallel(true)
+			st.tween_property(spark, "position", end_pos + sd * randf_range(30, 80), randf_range(0.12, 0.25))
+			st.tween_property(spark, "modulate:a", 0.0, 0.22)
+			st.tween_callback(spark.queue_free)
+		var ring = _make_rect(Color(0.5, 0.78, 1.0, 0.35), Vector2(4, 4))
+		ring.position = end_pos
+		get_parent().add_child(ring)
+		var rt := create_tween().set_parallel(true)
+		rt.tween_property(ring, "scale", Vector2(30, 30), 0.3)
+		rt.tween_property(ring, "modulate:a", 0.0, 0.3)
+		rt.tween_callback(ring.queue_free)
+	)
 
 func _spell_aa_mu() -> void:
 	var zone = _make_rect(Color(0.2, 0.8, 0.3, 0.4), Vector2(160, 160))
@@ -404,31 +601,107 @@ func _cast_triple(a: int, b: int, c: int) -> void:
 # ===== AAA: 三同叠加 =====
 
 func _spell_aaa_jin() -> void:
-	## 赛琳娅的断罪飞翔 — 突进 + 路径斩击 + 延迟二段
+	## 赛琳娅的断罪飞翔 — 拔刀斩：突进 + 弧形刀光 + 收刀爆发
 	var dash_dir = (mouse_target - position).normalized()
 	var dash_dist = 300.0
+	var side = Vector2(dash_dir.y, -dash_dir.x)
+	var start_pos = position
+	var end_pos = start_pos + dash_dir * dash_dist
 
-	# 玩家自身闪光
+	# charge wind
 	_flash_player(Color(0.6, 0.85, 1.0), 0.5)
+	for _i in range(20):
+		var p = _make_rect(
+			Color(0.5, 0.75, 1.0, randf_range(0.5, 0.9)),
+			Vector2(randf_range(2, 5), randf_range(2, 5))
+		)
+		p.position = end_pos + side * randf_range(-25, 25) - dash_dir * randf_range(0, 15)
+		get_parent().add_child(p)
+		var ct := create_tween().set_parallel(true)
+		ct.tween_property(p, "position", p.position - dash_dir * randf_range(20, 80), randf_range(0.1, 0.25))
+		ct.tween_property(p, "modulate:a", 0.0, randf_range(0.15, 0.3))
+		ct.tween_callback(p.queue_free)
 
-	# 路径斩击特效
-	var slash = _make_rect(Color(0.6, 0.85, 1.0, 0.7), Vector2(60, dash_dist))
-	slash.position = position + dash_dir * dash_dist / 2
-	slash.rotation = dash_dir.angle()
-	get_parent().add_child(slash)
-	var t := create_tween()
-	t.tween_property(slash, "modulate:a", 0.0, 0.6)
-	t.tween_callback(slash.queue_free)
+	# after-images during dash
+	for i in range(5):
+		var ghost = _make_rect(Color(0.5, 0.75, 1.0, 0.35 - i * 0.06), Vector2(32, 32))
+		ghost.position = start_pos
+		get_parent().add_child(ghost)
+		var gt := create_tween()
+		gt.tween_property(ghost, "position", end_pos, 0.25).set_delay(i * 0.03)
+		gt.tween_property(ghost, "modulate:a", 0.0, 0.3).set_delay(i * 0.03 + 0.1)
+		gt.tween_callback(ghost.queue_free)
 
-	# 伤害
-	_hit_line(position, position + dash_dir * dash_dist, 40, 50)
-	# 二段延迟伤害
-	await get_tree().create_timer(0.4).timeout
-	_hit_line(position, position + dash_dir * dash_dist, 35, 50)
-
-	# 玩家突进
+	# player dash
 	var tw := create_tween()
-	tw.tween_property(self, "position", position + dash_dir * dash_dist, 0.2).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "position", end_pos, 0.2).set_ease(Tween.EASE_OUT)
+
+	# single large arc slash — 拔刀斩
+	var arc_segments = 40
+	var arc_curve = 55.0
+	var slash_parts: Array[ColorRect] = []
+	for j in range(arc_segments):
+		var t = float(j) / (arc_segments - 1)
+		var curve = sin(t * PI) * arc_curve
+		var pos = start_pos.lerp(end_pos, t) + side * curve
+		var thick = 2 + sin(t * PI) * 14
+		var bright = 0.5 + 0.35 * sin(t * PI)
+		var part = _make_rect(
+			Color(bright, 0.82, 1.0, 0.9),
+			Vector2(5, thick)
+		)
+		part.position = pos
+		part.rotation = dash_dir.angle()
+		part.modulate.a = 0.0
+		get_parent().add_child(part)
+		slash_parts.append(part)
+
+	# arc reveal: progressive fade in, then all fade out together
+	var reveal_duration = 0.12
+	for j in range(arc_segments):
+		var part = slash_parts[j]
+		var delay = float(j) / (arc_segments - 1) * reveal_duration
+		var at := create_tween()
+		at.tween_property(part, "modulate:a", 0.85, 0.03).set_delay(delay)
+		at.tween_property(part, "modulate:a", 0.0, 0.35)
+		at.tween_callback(part.queue_free)
+
+	# wind burst along path
+	for _i in range(20):
+		var p = _make_rect(
+			Color(0.5, 0.78, 1.0, randf_range(0.3, 0.6)),
+			Vector2(randf_range(2, 4), randf_range(2, 4))
+		)
+		p.position = start_pos + dash_dir * randf_range(0, dash_dist) + side * randf_range(-40, 40)
+		get_parent().add_child(p)
+		var pt := create_tween().set_parallel(true)
+		pt.tween_property(p, "position", p.position + side * randf_range(-40, 40), randf_range(0.15, 0.3))
+		pt.tween_property(p, "modulate:a", 0.0, randf_range(0.15, 0.35))
+		pt.tween_callback(p.queue_free)
+
+	_hit_line(start_pos, end_pos, 40, 50)
+
+	# finishing impact burst
+	await get_tree().create_timer(0.3).timeout
+	var ring = _make_rect(Color(0.5, 0.78, 1.0, 0.45), Vector2(4, 4))
+	ring.position = end_pos
+	get_parent().add_child(ring)
+	var rt := create_tween().set_parallel(true)
+	rt.tween_property(ring, "scale", Vector2(35, 35), 0.3)
+	rt.tween_property(ring, "modulate:a", 0.0, 0.3)
+	rt.tween_callback(ring.queue_free)
+
+	for _i in range(20):
+		var spark = _make_rect(Color(0.55, 0.85, 1.0, 0.9), Vector2(3, 3))
+		spark.position = end_pos
+		get_parent().add_child(spark)
+		var sd = Vector2.RIGHT.rotated(randf_range(0, TAU))
+		var st := create_tween().set_parallel(true)
+		st.tween_property(spark, "position", end_pos + sd * randf_range(25, 70), randf_range(0.1, 0.25))
+		st.tween_property(spark, "modulate:a", 0.0, 0.2)
+		st.tween_callback(spark.queue_free)
+
+	_hit_line(start_pos, end_pos, 35, 50)
 
 
 func _spell_aaa_mu() -> void:
