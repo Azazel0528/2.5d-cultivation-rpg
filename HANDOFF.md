@@ -32,6 +32,15 @@
 - `spell_caster.gd` 只负责输入处理 + 法术选择 + `add_child(preload("...").instantiate())`
 - 每个法术脚本处理自己的前摇（wind-up）、弹道/范围效果、后摇（recovery）和清理
 
+### 命名规则
+- 脚本和场景文件**统一使用英文**，方便代码索引和跨语言协作
+- `法术系统文档.md` 已新增「九、法术英文命名对照表」，维护了全部 35 个法术的 元素组合 ↔ 英文名 映射
+- **单元素**：`wind_blade.gd`、`fireball.gd` → 路径 `spells/fireball/`
+- **双元素**：组合特征命名 → `fire_whirlwind.gd`、`lava_spray.gd`
+- **三同叠加**：传说主题 → `sunflare_strike.gd`、`sin_flight.gd`
+- **三异混合**：传说人物/主题 → `thorns_vow.gd`、`war_totem.gd`
+- **未来扩展**：上百种法术遵循相同规则，新增时在命名对照表中追加即可
+
 ## 待办
 - 在 Godot 编辑器中运行验证视觉效果
 - 二同一异（AAB）20 种组合尚未设计
