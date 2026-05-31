@@ -105,6 +105,24 @@ GODOT="/c/Users/84188/Desktop/Godot_v4.6.3-stable_mono_win64/Godot_v4.6.3-stable
 "$GODOT" --headless --quit --path "."
 ```
 
+### 项目规范文档
+
+完整的开发路线图、技术架构、任务清单存放在 `.trae/specs/game-project/`：
+
+| 文件 | 内容 |
+|------|------|
+| `spec.md` | 产品需求文档（FR 列表） |
+| `tasks.md` | 分阶段开发任务清单（含工时估算） |
+| `technical-spec.md` | 三层架构技术规范 |
+| `development-priority.md` | 开发路线图（4 阶段） |
+| `core-game-loop.md` | 核心游戏循环设计 |
+| `checklist.md` | 功能验证清单 |
+| `numerical-spec.md` | 数值设计 |
+| `p0-issues-resolved.md` | P0 问题记录 + 正式开发审计报告 |
+| `rules.md`（`.trae/`） | GDScript 代码规范 + 命名前缀 + 场景内容规则 |
+
+正式开发开始前必须重新审查此目录，对照 tasks.md 确认当前进度。
+
 ### 全局脚本类缓存
 
 使用 `class_name` 的脚本需要 `.godot/global_script_class_cache.cfg` 才能被 headless 模式解析。如果 headless 报 "Could not find type"，检查该文件是否存在且包含所有类。
